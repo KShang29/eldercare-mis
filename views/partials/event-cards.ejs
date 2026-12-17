@@ -1,0 +1,9 @@
+<div class="event-grid">
+  <% if (!events.length) { %><p>No activities have been listed yet.</p><% } %>
+  <% events.forEach((event) => { %>
+    <article class="card project-card">
+      <p class="muted"><%= formatDisplayDate(event.event_date) %></p>
+      <h3><%= [event.event_city, event.event_province, event.event_country].filter(Boolean).join(', ') || 'Location pending' %></h3>
+    </article>
+  <% }) %>
+</div>

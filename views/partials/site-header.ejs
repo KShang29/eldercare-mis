@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %> | ElderCare MIS</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-wrap">
+      <a class="brand" href="/">
+
+        <span class="site-brand-mark" aria-hidden="true">EC</span>
+        <div class="brand-text">
+          <strong>ElderCare MIS</strong>
+          <span>Care, dignity, and community support</span>
+        </div>
+      </a>
+
+      <nav class="site-nav">
+        <a class="<%= currentPath === '/' ? 'active' : '' %>" href="/">Home</a>
+        <a class="<%= currentPath === '/about' ? 'active' : '' %>" href="/about">About</a>
+        <a class="<%= currentPath === '/services' ? 'active' : '' %>" href="/services">Services</a>
+        <a class="<%= currentPath === '/events' ? 'active' : '' %>" href="/events">Events</a>
+        <a class="<%= currentPath === '/gifts' || currentPath === '/donor/gifts' ? 'active' : '' %>" href="<%= currentUser?.role === 'donor' ? '/donor/gifts' : '/gifts' %>">Gifts</a>
+
+        <% if (!currentUser) { %>
+          <a class="button small-button" href="/auth">Sign in</a>
+        <% } else if (currentUser.role === 'donor') { %>
+          <a class="button small-button ghost-button" href="/donor/dashboard">Donor Dashboard</a>
+          <a href="/auth">Switch portal</a>
+          <form method="POST" action="/logout" class="inline-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button class="button small-button" type="submit">Logout</button>
+          </form>
+        <% } else if (currentUser.role === 'employee') { %>
+          <a class="button small-button ghost-button" href="/employee/dashboard">Employee Dashboard</a>
+          <a href="/auth">Switch portal</a>
+          <form method="POST" action="/logout" class="inline-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button class="button small-button" type="submit">Logout</button>
+          </form>
+        <% } else if (currentUser.role === 'supplier') { %>
+          <a class="button small-button ghost-button" href="/supplier/dashboard">Supplier Dashboard</a>
+          <a href="/auth">Switch portal</a>
+          <form method="POST" action="/logout" class="inline-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button class="button small-button" type="submit">Logout</button>
+          </form>
+        <% } else if (currentUser.role === 'manager') { %>
+          <a class="button small-button ghost-button" href="/manager/dashboard">Manager Dashboard</a>
+          <a class="button small-button ghost-button" href="/manager/analytics">Analytics</a>
+          <a class="button small-button ghost-button" href="/manager/inventory-insights">Inventory</a>
+          <form method="POST" action="/logout" class="inline-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button class="button small-button" type="submit">Logout</button>
+          </form>
+        <% } %>
+      </nav>
+    </div>
+  </header>
+  <main>

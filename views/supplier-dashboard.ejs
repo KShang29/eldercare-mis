@@ -1,0 +1,104 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container narrow-stack">
+    <span class="eyebrow subtle">Supplier portal</span>
+    <h1>Your supplier summary</h1>
+    <p>This portal is read-only. Suppliers can review their own profile, supplied products, stock situation, delivery records, and product-related payable rows.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card profile-card">
+      <h2><%= supplier.supplier_first_name %> <%= supplier.supplier_last_name %></h2>
+      <p><strong>Supplier ID:</strong> <%= supplier.supplier_id %></p>
+      <p><strong>Company:</strong> <%= supplier.company_name || 'Not set' %></p>
+      <p><strong>Email:</strong> <%= supplier.supplier_email || 'Not set' %></p>
+      <p><strong>Phone:</strong> <%= supplier.supplier_phone_number || 'Not set' %></p>
+      <p><strong>Nationality:</strong> <%= supplier.supplier_nationality || 'Not set' %></p>
+      <p><strong>Address:</strong> <%= supplier.supplier_address || 'Not set' %></p>
+      <p><strong>Marital status:</strong> <%= supplier.supplier_married_or_not || 'Not set' %></p>
+    </article>
+
+    <article class="card">
+      <div class="stats-grid compact-metrics-grid two-col-grid">
+        <article class="card stat-card compact-stat-card"><span>Products supplied</span><strong><%= stats.totalProducts %></strong></article>
+        <article class="card stat-card compact-stat-card"><span>Total stock</span><strong><%= stats.totalStock %></strong></article>
+        <article class="card stat-card compact-stat-card"><span>Estimated stock value</span><strong><%= formatCurrency(stats.totalUnitCostValue) %></strong></article>
+        <article class="card stat-card compact-stat-card"><span>Product payables</span><strong><%= formatCurrency(stats.totalPayables) %></strong></article>
+        <article class="card stat-card compact-stat-card"><span>Recent deliveries shown</span><strong><%= stats.deliveryCount %></strong></article>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card">
+      <div class="section-heading small-gap"><h2>Your supplied products</h2></div>
+      <% if (!products.length) { %><p class="muted">No products are linked to this supplier yet.</p><% } %>
+      <% products.forEach((item) => { %>
+        <div class="payslip-row product-record-row">
+          <div class="payslip-main">
+            <div class="payslip-amount"><%= formatCurrency(item.unit_cost || 0) %></div>
+            <div class="payslip-meta">
+              <strong><%= item.product_name || 'Unnamed product' %></strong>
+              <p><%= item.product_type || 'Type not set' %> · <%= item.product_language || 'Language not set' %></p>
+            </div>
+          </div>
+          <div class="payslip-side">
+            <span class="payslip-date">Stock: <%= item.current_stock %></span>
+            <span class="payslip-tag">Distributions: <%= item.distribution_count %></span>
+          </div>
+        </div>
+      <% }) %>
+    </article>
+
+    <article class="card">
+      <div class="section-heading small-gap"><h2>Recent gift deliveries</h2></div>
+      <% if (!deliveries.length) { %><p class="muted">No delivery rows are linked to this supplier’s products yet.</p><% } %>
+      <% deliveries.forEach((item) => { %>
+        <div class="list-row">
+          <div>
+            <strong><%= item.product_name || 'Product' %></strong>
+            <p>Status: <%= item.delivery_status %></p>
+          </div>
+          <span class="muted"><%= formatDisplayDate(item.distribute_date) %></span>
+        </div>
+      <% }) %>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <article class="card record-section-card">
+      <div class="section-heading small-gap"><h2>Product-related payable records</h2></div>
+      <% if (!payables.length) { %>
+        <div class="empty-state-panel compact-empty-panel">
+          <p class="muted">No payable rows are linked to this supplier’s products yet.</p>
+        </div>
+      <% } %>
+      <div class="payslip-list">
+        <% payables.forEach((item) => { %>
+          <div class="payslip-row">
+            <div class="payslip-main">
+              <div class="payslip-amount"><%= formatCurrency(item.payable_amount) %></div>
+              <div class="payslip-meta">
+                <strong><%= item.product_name || 'Product-linked payable' %></strong>
+                <p><%= item.product_type || 'Type not set' %> · Unit cost <%= formatCurrency(item.unit_cost || 0) %></p>
+              </div>
+            </div>
+            <div class="payslip-side">
+              <span class="payslip-date"><%= formatDisplayDate(item.payable_date) %></span>
+              <span class="payslip-tag">Product #<%= item.product_id %></span>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

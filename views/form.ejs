@@ -1,0 +1,81 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container list-page-header">
+    <div>
+      <span class="eyebrow subtle">Database management</span>
+      <h1><%= isEdit ? 'Edit' : 'Add' %> <%= config.singular || config.label %></h1>
+      <p>Fill in the form and save it to the database.</p>
+    </div>
+    <div class="button-row">
+      <a class="button ghost-button" href="/table/<%= tableName %>">Back to table</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container form-wrap-single">
+    <article class="card form-card">
+      <% if (error) { %>
+        <div class="alert error-alert"><%= error %></div>
+      <% } %>
+
+      <form class="stack-form" method="POST" action="<%= isEdit ? ('/table/' + tableName + '/' + row[config.primaryKey] + '?_method=PUT') : ('/table/' + tableName + '/new') %>">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="generic-form-grid">
+          <% config.fields.forEach((field) => { %>
+            <% const selectedValues = Array.isArray(row[field.name]) ? row[field.name].map(String) : (row[field.name] ? String(row[field.name]).split(',').filter(Boolean) : []); %>
+            <label class="<%= field.type === 'textarea' || field.type === 'foreign-multiple' ? 'full-span' : '' %>">
+              <span><%= field.label %></span>
+
+              <% if (field.type === 'textarea') { %>
+                <textarea name="<%= field.name %>" <%= field.required ? 'required' : '' %>><%= row[field.name] ?? '' %></textarea>
+              <% } else if (field.type === 'select') { %>
+                <select name="<%= field.name %>" <%= field.required ? 'required' : '' %>>
+                  <option value="">Please select</option>
+                  <% field.options.forEach((option) => { %>
+                    <option value="<%= option %>" <%= String(row[field.name] ?? '') === String(option) ? 'selected' : '' %>><%= option %></option>
+                  <% }) %>
+                </select>
+              <% } else if (field.type === 'foreign') { %>
+                <select name="<%= field.name %>" <%= field.required ? 'required' : '' %>>
+                  <option value="">Please select</option>
+                  <% (options[field.name] || []).forEach((option) => { %>
+                    <option value="<%= option.value %>" <%= String(row[field.name] ?? '') === String(option.value) ? 'selected' : '' %>><%= option.label %></option>
+                  <% }) %>
+                </select>
+              <% } else if (field.type === 'foreign-multiple') { %>
+                <select name="<%= field.name %>" multiple size="8" <%= field.required ? 'required' : '' %>>
+                  <% (options[field.name] || []).forEach((option) => { %>
+                    <option value="<%= option.value %>" <%= selectedValues.includes(String(option.value)) ? 'selected' : '' %>><%= option.label %></option>
+                  <% }) %>
+                </select>
+              <% } else if (field.type === 'boolean') { %>
+                <select name="<%= field.name %>">
+                  <option value="">Please select</option>
+                  <option value="1" <%= String(row[field.name] ?? '') === '1' ? 'selected' : '' %>>Yes</option>
+                  <option value="0" <%= String(row[field.name] ?? '') === '0' ? 'selected' : '' %>>No</option>
+                </select>
+              <% } else { %>
+                <input
+                  name="<%= field.name %>"
+                  type="<%= field.type %>"
+                  value="<%= field.type === 'date' ? formatDateForInput(row[field.name]) : (row[field.name] ?? '') %>"
+                  step="<%= field.step || 'any' %>"
+                  <%= field.required ? 'required' : '' %>
+                />
+              <% } %>
+            </label>
+          <% }) %>
+        </div>
+
+        <div class="button-row">
+          <button class="button" type="submit"><%= isEdit ? 'Update record' : 'Create record' %></button>
+          <a class="button ghost-button" href="/table/<%= tableName %>">Cancel</a>
+        </div>
+      </form>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

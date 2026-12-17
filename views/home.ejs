@@ -1,0 +1,22 @@
+<%- include('partials/site-header') %>
+
+<section class="home-hero-section">
+  <div class="container page-header-section narrow-stack">
+    <h1>Manage eldercare and community programs</h1>
+    <p>Coordinate outreach events, staff schedules, donations and supplies from one workspace.</p>
+    <div class="button-row">
+      <a class="button" href="/auth">Open a portal</a>
+      <a class="button ghost-button" href="/services">Explore services</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <h2>Community activities</h2>
+    <%- include('partials/event-cards', { events }) %>
+    <p><a href="/events">View all activities</a></p>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

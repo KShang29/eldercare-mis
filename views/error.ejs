@@ -1,0 +1,21 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container form-wrap-single">
+    <article class="card error-card">
+      <span class="eyebrow subtle">Something went wrong</span>
+      <h1>Error</h1>
+      <p><%= error %></p>
+      <div class="button-row">
+        <a class="button" href="/">Back home</a>
+        <% if (currentUser?.role === 'manager') { %>
+          <a class="button ghost-button" href="/manager/dashboard">Manager dashboard</a>
+        <% } else if (currentUser?.role === 'donor') { %>
+          <a class="button ghost-button" href="/donor/dashboard">Donor dashboard</a>
+        <% } %>
+      </div>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

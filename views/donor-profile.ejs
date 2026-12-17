@@ -1,0 +1,72 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container narrow-stack">
+    <span class="eyebrow subtle">Donor profile</span>
+    <h1>Edit your donor information</h1>
+    <p>This updates the donor table record linked to your current session.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container form-wrap-single">
+    <article class="card form-card">
+      <% if (error) { %>
+        <div class="alert error-alert"><%= error %></div>
+      <% } %>
+      <form class="stack-form" method="POST" action="/donor/profile">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="two-input-grid">
+          <label>First name
+            <input type="text" name="donor_first_name" value="<%= donor.donor_first_name || '' %>" required />
+          </label>
+          <label>Last name
+            <input type="text" name="donor_last_name" value="<%= donor.donor_last_name || '' %>" required />
+          </label>
+        </div>
+        <div class="two-input-grid">
+          <label>Gender
+            <select name="donor_gender" required>
+              <% ['male','female','other'].forEach((option) => { %>
+                <option value="<%= option %>" <%= donor.donor_gender === option ? 'selected' : '' %>><%= option %></option>
+              <% }) %>
+            </select>
+          </label>
+          <label>Nationality
+            <input type="text" name="donor_nationality" value="<%= donor.donor_nationality || '' %>" />
+          </label>
+        </div>
+        <div class="two-input-grid">
+          <label>Birth date
+            <input type="date" name="donor_birth_date" value="<%= formatDateForInput(donor.donor_birth_date) %>" />
+          </label>
+          <label>Marital status
+            <select name="donor_married_or_not">
+              <option value="">Please select</option>
+              <% ['Married','Single','Prefer not to say'].forEach((option) => { %>
+                <option value="<%= option %>" <%= donor.donor_married_or_not === option ? 'selected' : '' %>><%= option %></option>
+              <% }) %>
+            </select>
+          </label>
+        </div>
+        <div class="two-input-grid">
+          <label>Email
+            <input type="email" name="donor_email" value="<%= donor.donor_email || '' %>" required />
+          </label>
+          <label>Phone number
+            <input type="text" name="donor_phone_number" value="<%= donor.donor_phone_number || '' %>" required />
+          </label>
+        </div>
+        <label>Address
+          <textarea name="donor_address"><%= donor.donor_address || '' %></textarea>
+        </label>
+        <div class="button-row">
+          <button class="button" type="submit">Save changes</button>
+          <a class="button ghost-button" href="/donor/dashboard">Back</a>
+        </div>
+      </form>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

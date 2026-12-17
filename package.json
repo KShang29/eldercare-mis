@@ -1,0 +1,28 @@
+{
+  "name": "eldercare-mis",
+  "version": "0.1.0",
+  "description": "Reference management information system for eldercare and community-service teams",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:setup": "node scripts/setup-database.js",
+    "account:set": "node scripts/set-portal-password.js",
+    "check": "node --check server.js && node --check auth.js && node --check deepseek.js && node --check scripts/setup-database.js && node --check scripts/set-portal-password.js"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.3",
+    "dotenv": "^16.6.1",
+    "ejs": "^3.1.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.19.0",
+    "method-override": "^3.0.0",
+    "mysql2": "^3.27.0"
+  },
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  }
+}

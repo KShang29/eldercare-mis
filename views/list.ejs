@@ -1,0 +1,65 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container list-page-header">
+    <div>
+      <span class="eyebrow subtle">Database management</span>
+      <h1><%= config.label %></h1>
+      <p>Manage records in the <code><%= tableName %></code> table.</p>
+    </div>
+    <div class="button-row">
+      <a class="button ghost-button" href="/manager/dashboard">Back to dashboard</a>
+      <a class="button" href="/table/<%= tableName %>/new">Add new</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <div class="card table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <% config.listColumns.forEach((column) => { %>
+                <th><%= column %></th>
+              <% }) %>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (!rows.length) { %>
+              <tr>
+                <td colspan="<%= config.listColumns.length + 1 %>" class="empty-state">No records found.</td>
+              </tr>
+            <% } %>
+            <% rows.forEach((row) => { %>
+              <tr>
+                <% config.listColumns.forEach((column) => { %>
+                  <td>
+                    <% if (row[column] instanceof Date || (typeof row[column] === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(row[column]))) { %>
+                      <%= formatDateForInput(row[column]) %>
+                    <% } else { %>
+                      <%= row[column] ?? '-' %>
+                    <% } %>
+                  </td>
+                <% }) %>
+                <td>
+                  <div class="button-row compact-row">
+                    <a class="button small-button ghost-button" href="/table/<%= tableName %>/<%= row[config.primaryKey] %>/edit">Edit</a>
+                    <form method="POST" action="/table/<%= tableName %>/<%= row[config.primaryKey] %>?_method=DELETE" onsubmit="return confirm('Delete this record?')">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                      <button class="button small-button danger-button" type="submit">Delete</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

@@ -1,0 +1,33 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container narrow-stack">
+    <h1><%= donorView ? 'Gifts and delivery tracking' : 'Gift catalog' %></h1>
+  </div>
+</section>
+<section class="section-block">
+  <div class="container services-grid">
+    <% if (!giftHighlights.length) { %><p>No gifts are listed yet.</p><% } %>
+    <% giftHighlights.forEach((gift) => { %>
+      <article class="card"><h2><%= gift.product_name %></h2><p><%= gift.product_type || 'Gift' %></p></article>
+    <% }) %>
+  </div>
+</section>
+<% if (donorView) { %>
+  <section class="section-block">
+    <div class="container">
+      <h2>Your deliveries</h2>
+      <% if (!distributionRows.length) { %><p>You have no gift deliveries yet.</p><% } %>
+      <div class="services-grid">
+        <% distributionRows.forEach((row) => { %>
+          <article class="card">
+            <h3><%= row.product_name || 'Gift' %></h3>
+            <p><%= formatDisplayDate(row.distribute_date) %> · <%= row.delivery_status || 'pending' %></p>
+          </article>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+<% } %>
+
+<%- include('partials/site-footer') %>

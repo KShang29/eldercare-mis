@@ -1,0 +1,148 @@
+<%- include('partials/site-header') %>
+
+<section class="promo-banner-wrap dashboard-banner-wrap">
+  <div class="promo-banner wide-banner short-banner">
+
+    <div class="promo-banner-overlay compact-overlay">
+      <span class="promo-badge">ElderCare MIS</span>
+      <h2>Care, dignity, community support, and visible gift delivery updates.</h2>
+    </div>
+  </div>
+</section>
+
+<section class="page-header-section">
+  <div class="container narrow-stack">
+    <span class="eyebrow subtle">Donor dashboard</span>
+    <h1>Welcome back, <%= donor ? donor.donor_first_name : currentUser.name %></h1>
+    <p>Review your profile, donation history, recent foundation events, and the delivery progress of gift items linked to your donations.</p>
+    <% if (message) { %>
+      <div class="alert success-alert"><%= message %></div>
+    <% } %>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container donor-summary-grid">
+    <article class="card">
+      <h3>Your profile</h3>
+      <% if (donor) { %>
+        <div class="profile-list">
+          <div><strong>Name</strong><span><%= donor.donor_first_name %> <%= donor.donor_last_name %></span></div>
+          <div><strong>Email</strong><span><%= donor.donor_email || '—' %></span></div>
+          <div><strong>Phone</strong><span><%= donor.donor_phone_number || '—' %></span></div>
+          <div><strong>Address</strong><span><%= donor.donor_address || '—' %></span></div>
+          <div><strong>Marital status</strong><span><%= donor.donor_married_or_not || '—' %></span></div>
+        </div>
+      <% } %>
+      <div class="button-row compact-row">
+        <a class="button" href="/donor/profile">Edit profile</a>
+        <a class="button ghost-button" href="/donor/feedback">Send feedback</a>
+      </div>
+    </article>
+
+    <article class="card metrics-inline-grid">
+      <div class="metric-panel">
+        <span class="metric-number"><%= donationCount %></span>
+        <h3 class="metric-label">Donation records</h3>
+        <p class="metric-note">Total records linked to your donor account.</p>
+      </div>
+      <div class="metric-panel">
+        <span class="metric-number"><%= formatCurrency(totalDonated) %></span>
+        <h3 class="metric-label">Total donated</h3>
+        <p class="metric-note">Combined amount of all donation entries under your profile.</p>
+      </div>
+      <div class="metric-panel">
+        <span class="metric-number"><%= distributionRows.length %></span>
+        <h3 class="metric-label">Gift delivery updates</h3>
+        <p class="metric-note">Shipping records pulled from the gift_distribution table.</p>
+      </div>
+      <div class="cta-panel cta-panel-stack">
+        <a class="button" href="/donor/donate">Make a donation</a>
+        <a class="button ghost-button" href="/donor/gifts">Open gifts & shipping</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card">
+      <div class="section-heading small-gap">
+        <h2>Your donation history</h2>
+        <a class="text-link" href="/donor/donate">Add new</a>
+      </div>
+      <% if (!donations.length) { %>
+        <p class="muted">No donations yet.</p>
+      <% } %>
+      <% donations.forEach((item) => { %>
+        <div class="list-row">
+          <div>
+            <strong><%= formatCurrency(item.donation_amount) %></strong>
+            <p><%= item.donation_channel || 'Channel not set' %> · <%= item.donation_payment_method || 'Method not set' %></p>
+          </div>
+          <span class="muted"><%= formatDisplayDate(item.donation_date) %></span>
+        </div>
+      <% }) %>
+    </article>
+
+    <article class="card">
+      <div class="section-heading small-gap">
+        <h2>Recent foundation events</h2>
+        <a class="text-link" href="/events">Open all</a>
+      </div>
+      <% if (!events.length) { %>
+        <p class="muted">No events found.</p>
+      <% } %>
+      <% events.forEach((item) => { %>
+        <div class="list-row">
+          <div>
+            <strong><%= item.event_city || 'Community project' %>, <%= item.event_country || 'Location pending' %></strong>
+            <p><%= item.event_province || 'Province not listed' %></p>
+          </div>
+          <span class="muted"><%= formatDisplayDate(item.event_date) %></span>
+        </div>
+      <% }) %>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card">
+      <div class="section-heading small-gap">
+        <h2>Gift delivery tracker</h2>
+        <a class="text-link" href="/donor/gifts">Open gift page</a>
+      </div>
+      <% if (!distributionRows.length) { %>
+        <p class="muted">No gift distribution rows linked to your donations yet.</p>
+      <% } %>
+      <% distributionRows.forEach((item) => { %>
+        <div class="shipment-list-row">
+
+          <div class="shipment-list-copy">
+            <strong><%= item.product_name || 'Product' %></strong>
+            <p>Status: <%= item.statusLabel %> · Distributed on <%= formatDisplayDate(item.distribute_date) %></p>
+          </div>
+          <span class="tag status-tag <%= item.delivery_status %>"><%= item.statusLabel %></span>
+        </div>
+      <% }) %>
+    </article>
+
+    <article class="card">
+      <div class="section-heading small-gap">
+        <h2>Your recent feedback</h2>
+      </div>
+      <% if (!feedbackRows.length) { %>
+        <p class="muted">No feedback submitted yet.</p>
+      <% } %>
+      <% feedbackRows.forEach((item) => { %>
+        <div class="feedback-card">
+          <span class="tag"><%= item.event_or_not ? 'Event feedback' : 'General feedback' %></span>
+          <p><%= item.feedback_message %></p>
+        </div>
+      <% }) %>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

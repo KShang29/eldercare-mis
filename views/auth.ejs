@@ -1,0 +1,48 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container narrow-stack">
+    <h1>Sign in to your portal</h1>
+    <% if (message) { %><p role="alert"><%= message %></p><% } %>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card">
+      <% if (roles.length) { %>
+        <h2>Choose a portal</h2>
+        <form class="stack-form" method="POST" action="/auth/personnel/select-role">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <% roles.forEach((role, index) => { %>
+            <label>
+              <input type="radio" name="portal_role" value="<%= role %>" <%= index === 0 ? 'checked' : '' %> required />
+              <%= role[0].toUpperCase() + role.slice(1) %>
+            </label>
+          <% }) %>
+          <button class="button" type="submit">Open portal</button>
+        </form>
+      <% } else { %>
+        <h2>Donors, employees and suppliers</h2>
+        <p>Ask your manager for a portal account.</p>
+        <form class="stack-form" method="POST" action="/auth/personnel/login">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <label>Email <input type="email" name="email" autocomplete="username" maxlength="100" required /></label>
+          <label>Password <input type="password" name="password" autocomplete="current-password" maxlength="128" required /></label>
+          <button class="button" type="submit">Sign in</button>
+        </form>
+      <% } %>
+    </article>
+    <article class="card">
+      <h2>Manager workspace</h2>
+      <form class="stack-form" method="POST" action="/auth/manager/login">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label>Username <input name="manager_username" autocomplete="username" required /></label>
+        <label>Password <input type="password" name="manager_password" autocomplete="current-password" maxlength="128" required /></label>
+        <button class="button" type="submit">Sign in as manager</button>
+      </form>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

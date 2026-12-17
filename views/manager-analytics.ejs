@@ -1,0 +1,694 @@
+<%- include('partials/site-header') %>
+
+<%
+  const analyticsData = typeof analytics !== 'undefined' && analytics ? analytics : {};
+  analyticsData.selections = analyticsData.selections || {
+    selectAttributes: [], compareMode: 'group_count', chartType: 'bar', groupBy: '', metricAttr: '', distinctAttr: '', filterField: '', filterOperator: 'equals', filterValue: ''
+  };
+  analyticsData.autoTables = analyticsData.autoTables || [];
+  analyticsData.chartRows = analyticsData.chartRows || [];
+  analyticsData.rows = analyticsData.rows || [];
+  analyticsData.summary = analyticsData.summary || { label: 'Result', secondary: '', value: '0' };
+  analyticsData.narrative = analyticsData.narrative || '';
+  analyticsData.selectedMetas = analyticsData.selectedMetas || [];
+  analyticsData.builderOptions = analyticsData.builderOptions || {};
+  const safeBuilderOptions = {
+    availableMetas: analyticsData.builderOptions.availableMetas || [],
+    groupByOptions: analyticsData.builderOptions.groupByOptions || [],
+    metricOptions: analyticsData.builderOptions.metricOptions || [],
+    distinctOptions: analyticsData.builderOptions.distinctOptions || [],
+    filterOptions: analyticsData.builderOptions.filterOptions || [],
+    comparisonOptions: analyticsData.builderOptions.comparisonOptions || [],
+    relationshipHints: analyticsData.builderOptions.relationshipHints || []
+  };
+  const fieldGroups = typeof analyticsFieldGroups !== 'undefined' && analyticsFieldGroups ? analyticsFieldGroups : [];
+  const quickExampleGroups = typeof quickAnalyticsExampleGroups !== 'undefined' && quickAnalyticsExampleGroups ? quickAnalyticsExampleGroups : [];
+  const assistantInfo = analyticsAssistant;
+  const filterOperators = typeof analyticsFilterOperators !== 'undefined' && analyticsFilterOperators ? analyticsFilterOperators : [];
+  const chartTypes = typeof chartTypeOptions !== 'undefined' && chartTypeOptions ? chartTypeOptions : [];
+  const comparisonOptionCatalog = typeof analyticsComparisonOptions !== 'undefined' && analyticsComparisonOptions ? analyticsComparisonOptions : [];
+%>
+
+<section class="promo-banner-wrap dashboard-banner-wrap">
+  <div class="promo-banner wide-banner short-banner">
+
+    <div class="promo-banner-overlay compact-overlay">
+      <span class="promo-badge">Analytics</span>
+      <h2>Pick attributes, let the system detect the source tables, and compare the data as numbers and charts.</h2>
+    </div>
+  </div>
+</section>
+
+<section class="page-header-section">
+  <div class="container narrow-stack">
+    <span class="eyebrow subtle">Manager analytics</span>
+    <h1>Select → From → Where</h1>
+    <p>
+      This version is designed as a simpler query builder. First choose the attributes you care about. Then the system
+      automatically detects the related tables. Finally choose what kind of comparison you want, such as quantity,
+      proportion, total amount, average amount, or new donors brought in by each event.
+    </p>
+  </div>
+</section>
+
+
+
+
+<section class="section-block" id="deepseek">
+  <div class="container">
+    <article class="card analytics-chat-card">
+      <h2>DeepSeek database assistant</h2>
+      <p>Ask about donations, finances, events, inventory, or portal participation. DeepSeek receives your question and the selected report’s aggregate results. Omit names, contact details and other personal information from your question.</p>
+      <% if (deepSeekEnabled) { %>
+        <form method="POST" action="/manager/analytics/deepseek" class="stack-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <label>Question
+            <textarea name="question" maxlength="500" rows="3" required><%= deepSeekResult?.question || '' %></textarea>
+          </label>
+          <button class="button" type="submit">Ask DeepSeek</button>
+        </form>
+      <% } else { %>
+        <p>Set <code>DEEPSEEK_API_KEY</code> in <code>.env</code> and restart the app to enable this assistant.</p>
+      <% } %>
+      <% if (deepSeekResult?.message) { %><p role="status"><%= deepSeekResult.message %></p><% } %>
+      <p class="muted">Example questions include “How have donations changed month to month?” and “How many gifts are waiting to ship?”</p>
+      <% if (deepSeekResult?.title) { %>
+        <h3><%= deepSeekResult.title %></h3>
+        <% if (deepSeekResult.answer) { %><p><%= deepSeekResult.answer %></p><% } %>
+        <% if (deepSeekResult.data.length) { %>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><% deepSeekResult.columns.forEach((column) => { %><th scope="col"><%= column %></th><% }) %></tr></thead>
+              <tbody>
+                <% deepSeekResult.data.forEach((row) => { %>
+                  <tr><% row.forEach((value) => { %><td><%= value ?? '—' %></td><% }) %></tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <p>No records in this reporting window.</p>
+        <% } %>
+        <details>
+          <summary>View SQL</summary>
+          <pre><code><%= deepSeekResult.sql %></code></pre>
+        </details>
+      <% } %>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <article class="card analytics-chat-card">
+      <div class="analytics-chat-layout">
+        <div class="analytics-chat-copy">
+          <span class="eyebrow-chip">Natural language helper</span>
+          <h2>Ask the analytics builder helper</h2>
+          <p class="muted">Use a sample question or describe the report you need. The helper maps supported phrases to fields, filters, and report presets.</p>
+          <div class="analytics-chat-prompt-list">
+            <span class="chat-prompt-chip" data-fill="Among all donors, how many share the same birthday?">Same birthday donors</span>
+            <span class="chat-prompt-chip" data-fill="Which donor has donated the most in total?">Top donor</span>
+            <span class="chat-prompt-chip" data-fill="Which staff member has attended the most events?">Top staff by events</span>
+            <span class="chat-prompt-chip" data-fill="Which product has been distributed the most?">Best selling product</span>
+            <span class="chat-prompt-chip" data-fill="Show the total donation amount by date.">Donation total by date</span>
+            <span class="chat-prompt-chip" data-fill="Show the marital status ratio of all registered personnel.">Personnel marital status</span>
+          </div>
+        </div>
+        <div class="analytics-chat-panel">
+          <form method="POST" action="/manager/analytics/assistant" class="analytics-chat-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <label class="analytics-chat-input-wrap">
+              <span class="label-title">Your question</span>
+              <div class="analytics-chat-row">
+                <input id="analyticsQuestionInput" type="text" name="analytics_question" value="<%= assistantInfo.prompt %>" placeholder="For example: among all donors, how many share the same birthday?" />
+                <button class="button" type="submit">Build report</button>
+              </div>
+              <small class="field-help">Review the selected fields and filters in the report builder.</small>
+            </label>
+          </form>
+          <% if (assistantInfo.note) { %>
+            <div class="assistant-note-box">
+              <strong>Assistant interpretation</strong>
+              <p><%= assistantInfo.note %></p>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <article class="card analytics-quick-card">
+      <div class="section-heading small-gap analytics-quick-header">
+        <div>
+          <h2>Quick examples</h2>
+          <p class="muted">Choose a common shortcut and the page will jump directly to the result section.</p>
+        </div>
+      </div>
+      <div class="quick-example-groups quick-example-groups-horizontal">
+        <% quickExampleGroups.forEach((group) => { %>
+          <div class="quick-example-group-card">
+            <h4><%= group.title %></h4>
+            <div class="button-row compact-row wrap-row">
+              <% group.items.forEach((example) => { %>
+                <a class="button ghost-button tiny-button" href="<%= example.href %>#analyticsResults"><%= example.label %></a>
+              <% }) %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="section-block analytics-builder-section">
+  <div class="container">
+    <article class="card analytics-builder-card analytics-builder-single">
+      <div class="section-heading small-gap">
+        <div>
+          <h2>Build your analysis</h2>
+          <p class="muted">Use the three steps below. The from step is filled automatically from the selected attributes.</p>
+        </div>
+      </div>
+
+      <form method="GET" action="/manager/analytics#analyticsResults" class="stack-form analytics-form" id="analyticsForm">
+        <div>
+          <label class="form-group-title">1. Select attributes</label>
+          <div class="analytics-select-groups">
+            <% fieldGroups.forEach((group) => { %>
+              <div class="field-group-block">
+                <div class="field-group-title"><%= group.label %></div>
+                <div class="checkbox-grid">
+                  <% group.options.forEach((field) => { %>
+                    <label class="check-chip align-top">
+                      <input
+                        type="checkbox"
+                        name="select_attrs"
+                        value="<%= field.key %>"
+                        data-table="<%= field.table %>"
+                        <%= analyticsData.selections.selectAttributes.includes(field.key) ? 'checked' : '' %>
+                      />
+                      <span>
+                        <strong><%= field.shortLabel %></strong><br />
+                        <small class="muted"><%= field.table %></small>
+                      </span>
+                    </label>
+                  <% }) %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-group-title">2. From</label>
+          <div class="auto-table-panel">
+            <div id="autoTableChips" class="chip-row">
+              <% analyticsData.autoTables.forEach((tableName) => { %>
+                <span class="stat-chip auto-table-chip"><%= tableName %></span>
+              <% }) %>
+            </div>
+            <p class="muted">These tables are inferred from the attributes you selected, so you do not have to choose them manually.</p>
+            <div class="relationship-panel">
+              <strong>Detected relationships</strong>
+              <div id="relationshipHints" class="relationship-hints">
+                <% (safeBuilderOptions.relationshipHints || []).forEach((item) => { %>
+                  <span class="relationship-chip"><%= item.text %></span>
+                <% }) %>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="form-group-title">3. Where / comparison goal</label>
+          <p class="muted analytics-where-note" id="whereAvailabilityNote">Only fields connected to your current selection are shown below.</p>
+          <div class="helper-box compact-helper-box">
+            <p><strong>How to use this step:</strong> the options below are narrowed to the attributes and relationships the system can connect from your current selection, so this section acts like a guided choice helper.</p>
+          </div>
+
+          <div class="analytics-config-grid analytics-config-grid-top">
+            <label><span class="label-title">Comparison</span>
+              <select name="compare_mode" id="compareModeSelect">
+                <% (safeBuilderOptions.comparisonOptions || []).forEach((option) => { %>
+                  <option value="<%= option.value %>" <%= analyticsData.selections.compareMode === option.value ? 'selected' : '' %>><%= option.label %></option>
+                <% }) %>
+              </select>
+              <small class="field-help" id="compareModeHelp">Choose what kind of result you want to see, such as ratio, count, total amount, average, or new donors by event.</small>
+            </label>
+            <label><span class="label-title">Chart type</span>
+              <select name="chart_type" id="chartTypeSelect">
+                <% chartTypes.forEach((chartType) => { %>
+                  <option value="<%= chartType %>" <%= analyticsData.selections.chartType === chartType ? 'selected' : '' %>><%= chartType %></option>
+                <% }) %>
+              </select>
+              <small class="field-help" id="chartTypeHelp">Choose how the result should look. Bars are good for category comparison, pie or doughnut for share, and line for date trends.</small>
+            </label>
+          </div>
+
+          <div class="analytics-config-grid analytics-config-grid-middle">
+            <label><span class="label-title">Group / compare by</span>
+              <select name="group_by" id="groupBySelect">
+                <option value="">No grouping</option>
+                <% (safeBuilderOptions.groupByOptions || []).forEach((field) => { %>
+                  <option value="<%= field.key %>" <%= analyticsData.selections.groupBy === field.key ? 'selected' : '' %>><%= field.label %></option>
+                <% }) %>
+              </select>
+              <small class="field-help">Use this when you want to split the result into groups, such as male vs female, country by country, or product by product.</small>
+            </label>
+            <label><span class="label-title">Numeric amount field</span>
+              <select name="metric_attr" id="metricAttrSelect">
+                <option value="">No numeric field</option>
+                <% (safeBuilderOptions.metricOptions || []).forEach((field) => { %>
+                  <option value="<%= field.key %>" <%= analyticsData.selections.metricAttr === field.key ? 'selected' : '' %>><%= field.label %></option>
+                <% }) %>
+              </select>
+              <small class="field-help">Pick the number column used for calculation, such as donation amount, payable amount, unit cost, current stock, or hours worked.</small>
+            </label>
+            <label><span class="label-title">Distinct field</span>
+              <select name="distinct_attr" id="distinctAttrSelect">
+                <option value="">No distinct field</option>
+                <% (safeBuilderOptions.distinctOptions || []).forEach((field) => { %>
+                  <option value="<%= field.key %>" <%= analyticsData.selections.distinctAttr === field.key ? 'selected' : '' %>><%= field.label %></option>
+                <% }) %>
+              </select>
+              <small class="field-help">Use a unique field like donor ID or employee ID when you want the system to count people or records correctly instead of counting duplicate rows.</small>
+            </label>
+          </div>
+
+          <div class="analytics-config-grid analytics-config-grid-bottom">
+            <label><span class="label-title">Optional filter field</span>
+              <select name="filter_field" id="filterFieldSelect">
+                <option value="">No filter</option>
+                <% (safeBuilderOptions.filterOptions || []).forEach((field) => { %>
+                  <option value="<%= field.key %>" <%= analyticsData.selections.filterField === field.key ? 'selected' : '' %>><%= field.label %></option>
+                <% }) %>
+              </select>
+              <small class="field-help">Use a filter if you only want part of the data, for example only female donors, only delivered gifts, or only one event.</small>
+            </label>
+            <label><span class="label-title">Operator</span>
+              <select name="filter_operator" id="filterOperatorSelect">
+                <% filterOperators.forEach((operator) => { %>
+                  <option value="<%= operator.value %>" <%= analyticsData.selections.filterOperator === operator.value ? 'selected' : '' %>><%= operator.label %></option>
+                <% }) %>
+              </select>
+              <small class="field-help">Choose how the filter should work, such as equals, contains, greater than, or less than.</small>
+            </label>
+            <label><span class="label-title">Filter value</span>
+              <input type="text" name="filter_value" value="<%= analyticsData.selections.filterValue %>" placeholder="For example: female, delivered, 2026-04-01" />
+              <small class="field-help">Type the exact value you want to filter by. This works together with the filter field and operator above.</small>
+            </label>
+          </div>
+        </div>
+
+        <div class="button-row compact-row analytics-submit-row">
+          <button class="button" type="submit">Run analysis</button>
+          <a class="button ghost-button" href="/manager/analytics">Reset</a>
+        </div>
+      </form>
+    </article>
+  </div>
+</section>
+
+<section class="section-block tint-block" id="analyticsResults">
+  <div class="container analytics-results-stack">
+    <div class="section-heading small-gap">
+      <div>
+        <h2>Analysis result</h2>
+        <p class="muted">View the chart and numeric table generated from your current selection.</p>
+      </div>
+    </div>
+
+    <div class="analytics-results-grid analytics-results-balanced">
+      <article class="card report-detail-card chart-card">
+        <div class="section-heading small-gap">
+          <h2>Visual result</h2>
+        </div>
+        <% if (!analyticsData.chartRows.length) { %>
+          <p class="muted">This analysis mode returns a direct number or raw rows, so there is no chart for the current selection.</p>
+        <% } else { %>
+          <div class="chart-wrap"><canvas id="comparisonChart"></canvas></div>
+        <% } %>
+      </article>
+
+      <article class="card report-detail-card">
+        <div class="section-heading small-gap">
+          <h2>Numeric result</h2>
+        </div>
+
+        <% if (['count', 'distinct_count'].includes(analyticsData.selections.compareMode)) { %>
+          <div class="list-row compact-list-row analytics-row">
+            <div>
+              <strong><%= analyticsData.summary.label %></strong>
+              <p><%= analyticsData.summary.secondary %></p>
+            </div>
+            <span class="analytics-metric-value"><%= analyticsData.summary.value %></span>
+          </div>
+        <% } else if (['group_count', 'group_share', 'group_sum', 'group_avg', 'event_new_donors'].includes(analyticsData.selections.compareMode)) { %>
+          <% if (!analyticsData.rows.length) { %>
+            <p class="muted">No rows matched the current analysis.</p>
+          <% } %>
+          <% analyticsData.rows.forEach((row) => { %>
+            <div class="list-row compact-list-row analytics-row">
+              <div>
+                <strong><%= row.result_label %></strong>
+                <% if (analyticsData.selections.compareMode === 'group_share') { %>
+                  <p><%= row.share_percent.toFixed(1) %>% of the selected total</p>
+                <% } else if (analyticsData.selections.compareMode === 'event_new_donors') { %>
+                  <p><%= row.event_date %> · <%= row.event_location %></p>
+                <% } %>
+              </div>
+              <span class="analytics-metric-value">
+                <% if (['group_sum', 'group_avg'].includes(analyticsData.selections.compareMode)) { %>
+                  <%= formatCurrency(row.metric_value) %>
+                <% } else { %>
+                  <%= row.metric_value %>
+                <% } %>
+              </span>
+            </div>
+          <% }) %>
+        <% } else { %>
+          <p class="muted">Review the data table below for the selected rows.</p>
+        <% } %>
+      </article>
+    </div>
+
+    <% if (analyticsData.narrative) { %>
+      <article class="card report-detail-card analytics-narrative-card">
+        <div class="section-heading small-gap">
+          <h2>Result in words</h2>
+        </div>
+        <p class="analytics-narrative-text"><%= analyticsData.narrative %></p>
+      </article>
+    <% } %>
+
+    <div class="table-card">
+      <div class="section-heading small-gap list-page-header">
+        <div>
+          <h2><%= analyticsData.selections.compareMode === 'raw' ? 'Selected data rows' : 'Detailed result table' %></h2>
+          <p class="muted">
+            <% if (analyticsData.selections.compareMode === 'raw') { %>
+              Showing up to 100 joined rows for the attributes you selected.
+            <% } else { %>
+              The table below shows the numeric output behind the result.
+            <% } %>
+          </p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <% if (analyticsData.selections.compareMode === 'raw') { %>
+              <tr>
+                <% analyticsData.selectedMetas.forEach((meta) => { %>
+                  <th><%= meta.label %></th>
+                <% }) %>
+              </tr>
+            <% } else if (analyticsData.selections.compareMode === 'event_new_donors') { %>
+              <tr>
+                <th>Event</th>
+                <th>Date</th>
+                <th>Location</th>
+                <th>New donors</th>
+              </tr>
+            <% } else { %>
+              <tr>
+                <th>Result label</th>
+                <th>Value</th>
+              </tr>
+            <% } %>
+          </thead>
+          <tbody>
+            <% if (!analyticsData.rows.length) { %>
+              <tr>
+                <td colspan="<%= analyticsData.selections.compareMode === 'raw' ? (analyticsData.selectedMetas.length || 1) : 4 %>">No rows matched the current selection.</td>
+              </tr>
+            <% } else if (analyticsData.selections.compareMode === 'raw') { %>
+              <% analyticsData.rows.forEach((row) => { %>
+                <tr>
+                  <% analyticsData.selectedMetas.forEach((meta) => { %>
+                    <td><%= row[meta.key] ?? '—' %></td>
+                  <% }) %>
+                </tr>
+              <% }) %>
+            <% } else if (analyticsData.selections.compareMode === 'event_new_donors') { %>
+              <% analyticsData.rows.forEach((row) => { %>
+                <tr>
+                  <td>Event #<%= row.event_id %></td>
+                  <td><%= row.event_date %></td>
+                  <td><%= row.event_location %></td>
+                  <td><%= row.metric_value %></td>
+                </tr>
+              <% }) %>
+            <% } else { %>
+              <% analyticsData.rows.forEach((row) => { %>
+                <tr>
+                  <td><%= row.result_label %></td>
+                  <td>
+                    <% if (['group_sum', 'group_avg'].includes(analyticsData.selections.compareMode)) { %>
+                      <%= formatCurrency(row.metric_value) %>
+                    <% } else { %>
+                      <%= row.metric_value %>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="/vendor/chart.js"></script>
+<script>
+  (function () {
+    const form = document.getElementById('analyticsForm');
+    const autoTableChips = document.getElementById('autoTableChips');
+    const resultsAnchor = document.getElementById('analyticsResults');
+
+    const analyticsFieldMap = <%- JSON.stringify(Object.fromEntries(Object.values(explorerFieldCatalog).map((item) => [item.key, { key: item.key, label: item.label, shortLabel: item.shortLabel, table: item.table, field: item.field, type: item.type }]))) %>;
+    const tablePrimaryKeys = <%- JSON.stringify(Object.fromEntries(Object.entries(tables).map(([name, cfg]) => [name, cfg.primaryKey]))) %>;
+    const analyticsJoinRelationships = <%- JSON.stringify(joinRelationships) %>;
+    const compareModeSelectEl = document.getElementById('compareModeSelect');
+    const groupBySelectEl = document.getElementById('groupBySelect');
+    const metricAttrSelectEl = document.getElementById('metricAttrSelect');
+    const distinctAttrSelectEl = document.getElementById('distinctAttrSelect');
+    const filterFieldSelectEl = document.getElementById('filterFieldSelect');
+    const whereAvailabilityNote = document.getElementById('whereAvailabilityNote');
+    const relationshipHintsEl = document.getElementById('relationshipHints');
+    const compareModeOptionCatalog = <%- JSON.stringify(analyticsComparisonOptions) %>;
+
+
+
+    document.querySelectorAll('[data-fill]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const questionInput = document.getElementById('analyticsQuestionInput');
+        if (questionInput) {
+          questionInput.value = chip.dataset.fill || '';
+          questionInput.focus();
+        }
+      });
+    });
+
+    function setSelectOptions(selectEl, options, placeholder) {
+      if (!selectEl) return;
+      const previous = selectEl.value;
+      selectEl.innerHTML = '';
+      if (placeholder !== null) {
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = placeholder || 'Choose';
+        selectEl.appendChild(emptyOpt);
+      }
+      (options || []).forEach((option) => {
+        const opt = document.createElement('option');
+        opt.value = option.key || option.value;
+        opt.textContent = option.label;
+        selectEl.appendChild(opt);
+      });
+      const validValues = new Set((options || []).map((option) => option.key || option.value));
+      if (previous && validValues.has(previous)) {
+        selectEl.value = previous;
+      } else if (selectEl.options.length) {
+        selectEl.selectedIndex = 0;
+      }
+    }
+
+    function getDynamicBuilderOptions() {
+      const checked = Array.from(form.querySelectorAll('input[name="select_attrs"]:checked'));
+      const selectedKeys = checked.map((item) => item.value);
+      const selectedTables = [...new Set(checked.map((item) => item.dataset.table).filter(Boolean))];
+      const relationshipKeys = new Set();
+      selectedTables.forEach((table) => {
+        if (tablePrimaryKeys[table]) relationshipKeys.add(`${table}.${tablePrimaryKeys[table]}`);
+      });
+      analyticsJoinRelationships.forEach((rel) => {
+        if (selectedTables.includes(rel.fromTable) && selectedTables.includes(rel.toTable)) {
+          relationshipKeys.add(`${rel.fromTable}.${rel.fromKey}`);
+          relationshipKeys.add(`${rel.toTable}.${rel.toKey}`);
+        }
+      });
+      const availableKeys = [...new Set([...selectedKeys, ...relationshipKeys])].filter((key) => analyticsFieldMap[key]);
+      const availableMetas = availableKeys.map((key) => analyticsFieldMap[key]).sort((a, b) => a.label.localeCompare(b.label));
+      const groupOptions = availableMetas.filter((meta) => meta.type !== 'textarea');
+      const metricOptions = availableMetas.filter((meta) => meta.type === 'number');
+      const distinctOptions = availableMetas.filter((meta) => meta.type !== 'textarea');
+      const filterOptions = availableMetas.filter((meta) => meta.type !== 'textarea');
+      const comparisonOptions = compareModeOptionCatalog.filter((option) => {
+        switch (option.value) {
+          case 'raw':
+          case 'count':
+            return selectedKeys.length > 0;
+          case 'distinct_count':
+            return distinctOptions.length > 0;
+          case 'group_count':
+          case 'group_share':
+            return groupOptions.length > 0;
+          case 'group_sum':
+          case 'group_avg':
+            return groupOptions.length > 0 && metricOptions.length > 0;
+          case 'event_new_donors':
+            return selectedTables.includes('event') && selectedTables.includes('donation');
+          default:
+            return false;
+        }
+      });
+      const relationshipHints = [];
+      if (selectedTables.length === 1) {
+        relationshipHints.push(`All selected attributes come from ${selectedTables[0]}. No cross-table join is needed.`);
+      } else {
+        analyticsJoinRelationships.forEach((rel) => {
+          if (selectedTables.includes(rel.fromTable) && selectedTables.includes(rel.toTable)) {
+            const left = analyticsFieldMap[`${rel.fromTable}.${rel.fromKey}`]?.label || `${rel.fromTable}.${rel.fromKey}`;
+            const right = analyticsFieldMap[`${rel.toTable}.${rel.toKey}`]?.label || `${rel.toTable}.${rel.toKey}`;
+            relationshipHints.push(`${left} ↔ ${right}`);
+          }
+        });
+      }
+      return { selectedTables, groupOptions, metricOptions, distinctOptions, filterOptions, comparisonOptions, relationshipHints };
+    }
+
+    function refreshWhereOptions() {
+      if (!form) return;
+      const dynamic = getDynamicBuilderOptions();
+      setSelectOptions(compareModeSelectEl, dynamic.comparisonOptions, null);
+      setSelectOptions(groupBySelectEl, dynamic.groupOptions, 'No grouping');
+      setSelectOptions(metricAttrSelectEl, dynamic.metricOptions, 'No numeric field');
+      setSelectOptions(distinctAttrSelectEl, dynamic.distinctOptions, 'No distinct field');
+      setSelectOptions(filterFieldSelectEl, dynamic.filterOptions, 'No filter');
+      if (whereAvailabilityNote) {
+        whereAvailabilityNote.textContent = dynamic.groupOptions.length
+          ? `Showing only fields and join keys connected to your current selection (${dynamic.selectedTables.join(', ') || 'no tables yet'}).`
+          : 'Select one or more attributes first, then this section will shrink to the fields the system can actually connect.';
+      }
+      if (relationshipHintsEl) {
+        relationshipHintsEl.innerHTML = dynamic.relationshipHints.length
+          ? dynamic.relationshipHints.map((text) => `<span class="relationship-chip">${text}</span>`).join('')
+          : '<span class="muted">Choose attributes to see how the system can connect them.</span>';
+      }
+    }
+
+    if (form && autoTableChips) {
+      const updateChips = () => {
+        const checked = Array.from(form.querySelectorAll('input[name="select_attrs"]:checked'));
+        const tables = [...new Set(checked.map((item) => item.dataset.table).filter(Boolean))];
+        autoTableChips.innerHTML = tables.length
+          ? tables.map((table) => `<span class="stat-chip auto-table-chip">${table}</span>`).join('')
+          : '<span class="muted">Choose attributes to see the source tables.</span>';
+      };
+      form.querySelectorAll('input[name="select_attrs"]').forEach((input) => input.addEventListener('change', () => { updateChips(); refreshWhereOptions(); }));
+      form.addEventListener('submit', () => {
+        try { sessionStorage.setItem('analyticsScrollToResults', '1'); } catch (error) {}
+      });
+      updateChips();
+      refreshWhereOptions();
+    }
+
+    const compareModeHelpMap = {
+      group_count: 'Count how many rows or grouped records exist for each category.',
+      group_share: 'Show the percentage share of each category within the selected data.',
+      group_sum: 'Add up the selected numeric field for each category.',
+      group_avg: 'Calculate the average value of the selected numeric field for each category.',
+      count: 'Return one overall row count for the current selection.',
+      distinct_count: 'Return one overall count of unique values based on the distinct field.',
+      raw: 'Show the matching data rows directly without aggregation.',
+      event_new_donors: 'Count donors whose first donation date falls after the previous event and on or before the current event.'
+    };
+    const chartTypeHelpMap = {
+      bar: 'Best for comparing categories side by side.',
+      pie: 'Best for showing how the whole is split into shares.',
+      doughnut: 'Like a pie chart, but with a cleaner dashboard style.',
+      line: 'Best for trends over time, especially dates.'
+    };
+    const compareModeSelect = document.getElementById('compareModeSelect');
+    const chartTypeSelect = document.getElementById('chartTypeSelect');
+    const compareModeHelp = document.getElementById('compareModeHelp');
+    const chartTypeHelp = document.getElementById('chartTypeHelp');
+    function refreshHelperText() {
+      if (compareModeHelp && compareModeSelect) compareModeHelp.textContent = compareModeHelpMap[compareModeSelect.value] || 'Choose what kind of result you want to see.';
+      if (chartTypeHelp && chartTypeSelect) chartTypeHelp.textContent = chartTypeHelpMap[chartTypeSelect.value] || 'Choose how the result should look.';
+    }
+    if (compareModeSelect) compareModeSelect.addEventListener('change', refreshHelperText);
+    if (chartTypeSelect) chartTypeSelect.addEventListener('change', refreshHelperText);
+    refreshHelperText();
+
+    const shouldScroll = window.location.hash === '#analyticsResults' || (() => {
+      try { return sessionStorage.getItem('analyticsScrollToResults') === '1'; } catch (error) { return false; }
+    })();
+
+    if (shouldScroll && resultsAnchor) {
+      window.requestAnimationFrame(() => {
+        resultsAnchor.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        try { sessionStorage.removeItem('analyticsScrollToResults'); } catch (error) {}
+      });
+    }
+
+    const chartCanvas = document.getElementById('comparisonChart');
+    if (!chartCanvas) return;
+
+    const rows = <%- JSON.stringify(analyticsData.chartRows).replace(/</g, '\\u003c') %>;
+    if (!rows.length) return;
+
+    const chartType = <%- JSON.stringify(analyticsData.selections.chartType) %>;
+    const isCurrency = <%- JSON.stringify(['group_sum', 'group_avg'].includes(analyticsData.selections.compareMode)) %>;
+
+    if (typeof Chart === "undefined") return;
+      const ctx = chartCanvas.getContext('2d');
+      new Chart(ctx, {
+        type: chartType,
+        data: {
+          labels: rows.map((row) => row.result_label ?? row.label),
+          datasets: [{
+            label: 'Value',
+            data: rows.map((row) => row.metric_value ?? row.value),
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: !['bar', 'line'].includes(chartType) }
+          },
+          scales: ['bar', 'line'].includes(chartType) ? {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function(value) {
+                  return isCurrency ? new Intl.NumberFormat('en-US', { style: 'currency', currency: <%- JSON.stringify(appCurrency) %> }).format(value) : value;
+                }
+              }
+            }
+          } : {}
+        }
+      });
+  })();
+</script>
+
+<%- include('partials/site-footer') %>

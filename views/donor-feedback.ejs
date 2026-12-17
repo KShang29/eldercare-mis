@@ -1,0 +1,37 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container narrow-stack">
+    <span class="eyebrow subtle">Donor feedback</span>
+    <h1>Send feedback to the foundation</h1>
+    <p>This form stores a message in the feedback table using your donor account.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container form-wrap-single">
+    <article class="card form-card">
+      <% if (error) { %>
+        <div class="alert error-alert"><%= error %></div>
+      <% } %>
+      <form class="stack-form" method="POST" action="/donor/feedback">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label>Is this feedback related to an event?
+          <select name="event_or_not">
+            <option value="1" <%= formData.event_or_not === '1' ? 'selected' : '' %>>Yes</option>
+            <option value="0" <%= formData.event_or_not === '0' ? 'selected' : '' %>>No</option>
+          </select>
+        </label>
+        <label>Your message
+          <textarea name="feedback_message" required><%= formData.feedback_message || '' %></textarea>
+        </label>
+        <div class="button-row">
+          <button class="button" type="submit">Submit feedback</button>
+          <a class="button ghost-button" href="/donor/dashboard">Back</a>
+        </div>
+      </form>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

@@ -1,0 +1,68 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container list-page-header">
+    <div>
+      <span class="eyebrow subtle">Manager workspace</span>
+      <h1>Event donor participation</h1>
+      <p>Use this page after creating the event record. Each row in <strong>event_donor</strong> links one donor to one event, so you can measure outreach participation and event-driven donor growth correctly.</p>
+    </div>
+    <div class="button-row">
+      <a class="button ghost-button" href="/manager/dashboard">Back to dashboard</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card form-card">
+      <h2>Create event ↔ donor link</h2>
+      <p class="muted">Choose an event first, then connect the donor records that participated in or were acquired through that event.</p>
+      <% if (error) { %><div class="alert error-alert"><%= error %></div><% } %>
+      <% if (success) { %><div class="alert success-alert"><%= success %></div><% } %>
+      <form class="stack-form" method="POST" action="/event-donor">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label>Event
+          <select name="event_id" required>
+            <option value="">Select an event</option>
+            <% events.forEach((event) => { %>
+              <option value="<%= event.event_id %>">#<%= event.event_id %> · <%= event.event_city || 'City' %> · <%= formatDisplayDate(event.event_date) %> · current donors <%= event.donor_count || 0 %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label>Donor
+          <select name="donor_id" required>
+            <option value="">Select a donor</option>
+            <% donors.forEach((donor) => { %>
+              <option value="<%= donor.donor_id %>">#<%= donor.donor_id %> · <%= donor.donor_first_name %> <%= donor.donor_last_name %> · <%= donor.donor_type %></option>
+            <% }) %>
+          </select>
+        </label>
+        <button class="button" type="submit">Create link</button>
+      </form>
+    </article>
+
+    <article class="card">
+      <h2>Current event donor links</h2>
+      <% if (!links.length) { %>
+        <p class="muted">No links yet.</p>
+      <% } %>
+      <% links.forEach((item) => { %>
+        <div class="assignment-row">
+          <div>
+            <strong>Event #<%= item.event_id %> · <%= item.event_city || 'City' %>, <%= item.event_country || 'Country' %></strong>
+            <p><%= item.donor_name || 'Donor' %> · <%= item.donor_type || 'Type not set' %> · <%= formatDisplayDate(item.event_date) %></p>
+          </div>
+          <form method="POST" action="/event-donor/delete">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <input type="hidden" name="event_id" value="<%= item.event_id %>" />
+            <input type="hidden" name="donor_id" value="<%= item.donor_id %>" />
+            <button class="button small-button danger-button" type="submit">Remove</button>
+          </form>
+        </div>
+      <% }) %>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

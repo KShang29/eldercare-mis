@@ -1,0 +1,40 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container narrow-stack">
+    <span class="eyebrow subtle">Donation form</span>
+    <h1>Create a donation record</h1>
+    <p>Record a donation for your account. Payment is arranged separately.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container form-wrap-single">
+    <article class="card form-card">
+      <% if (error) { %>
+        <div class="alert error-alert"><%= error %></div>
+      <% } %>
+      <form class="stack-form" method="POST" action="/donor/donate">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label>Donation date
+          <input type="date" name="donation_date" value="<%= formData.donation_date || '' %>" required />
+        </label>
+        <label>Donation amount
+          <input type="number" step="0.01" name="donation_amount" value="<%= formData.donation_amount || '' %>" required />
+        </label>
+        <label>Donation channel
+          <input type="text" name="donation_channel" value="<%= formData.donation_channel || '' %>" placeholder="Online, event, transfer..." />
+        </label>
+        <label>Payment method
+          <input type="text" name="donation_payment_method" value="<%= formData.donation_payment_method || '' %>" placeholder="Card, bank transfer, cash..." />
+        </label>
+        <div class="button-row">
+          <button class="button" type="submit">Save donation</button>
+          <a class="button ghost-button" href="/donor/dashboard">Back</a>
+        </div>
+      </form>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

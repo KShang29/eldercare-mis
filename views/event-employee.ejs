@@ -1,0 +1,72 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container list-page-header">
+    <div>
+      <span class="eyebrow subtle">Manager workspace</span>
+      <h1>Event staff assignment</h1>
+      <p>Create or remove many-to-many links between employees and events. Each assignment keeps the event expense payable and also creates or removes a <strong>separate employee-linked bonus payable</strong> for that assigned staff member.</p>
+    </div>
+    <div class="button-row">
+      <a class="button ghost-button" href="/manager/dashboard">Back to dashboard</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card form-card">
+      <h2>Create assignment</h2>
+      <p class="muted">When you assign one employee to an event, the system creates one new payable row for that employee using the event bonus amount. Removing the assignment removes that bonus payable row.</p>
+      <% if (error) { %>
+        <div class="alert error-alert"><%= error %></div>
+      <% } %>
+      <% if (success) { %>
+        <div class="alert success-alert"><%= success %></div>
+      <% } %>
+      <form class="stack-form" method="POST" action="/event-employee">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label>Event
+          <select name="event_id" required>
+            <option value="">Select an event</option>
+            <% events.forEach((event) => { %>
+              <option value="<%= event.event_id %>">#<%= event.event_id %> · <%= event.event_city || 'City' %> · <%= formatDisplayDate(event.event_date) %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label>Employee
+          <select name="employee_id" required>
+            <option value="">Select an employee</option>
+            <% employees.forEach((employee) => { %>
+              <option value="<%= employee.employee_id %>">#<%= employee.employee_id %> · <%= employee.employee_first_name %> <%= employee.employee_last_name %> · <%= employee.paid_or_volunteer %></option>
+            <% }) %>
+          </select>
+        </label>
+        <button class="button" type="submit">Create assignment</button>
+      </form>
+    </article>
+
+    <article class="card">
+      <h2>Current assignments</h2>
+      <% if (!assignments.length) { %>
+        <p class="muted">No assignments yet.</p>
+      <% } %>
+      <% assignments.forEach((item) => { %>
+        <div class="assignment-row">
+          <div>
+            <strong>Event #<%= item.event_id %> · <%= item.event_city || 'City' %>, <%= item.event_country || 'Country' %></strong>
+            <p><%= item.employee_name || 'Employee' %> · <%= item.paid_or_volunteer || 'role not set' %> · <%= formatDisplayDate(item.event_date) %></p>
+          </div>
+          <form method="POST" action="/event-employee/delete">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <input type="hidden" name="event_id" value="<%= item.event_id %>" />
+            <input type="hidden" name="employee_id" value="<%= item.employee_id %>" />
+            <button class="button small-button danger-button" type="submit">Remove</button>
+          </form>
+        </div>
+      <% }) %>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

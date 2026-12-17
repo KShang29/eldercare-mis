@@ -1,0 +1,89 @@
+<%- include('partials/site-header') %>
+
+<section class="promo-banner-wrap dashboard-banner-wrap">
+  <div class="promo-banner wide-banner short-banner">
+
+    <div class="promo-banner-overlay compact-overlay">
+      <span class="promo-badge">Inventory insights</span>
+      <h2>Review stock, distribution consumption, and product costs for each gift item.</h2>
+    </div>
+  </div>
+</section>
+
+<section class="page-header-section">
+  <div class="container narrow-stack">
+    <span class="eyebrow subtle">Manager inventory workspace</span>
+    <h1>Gift inventory and product performance</h1>
+    <p>
+      This view combines product, inventory, supplier, and gift_distribution data. It shows the current stock level,
+      how many units were consumed during a selected time window, the unit cost, the estimated cost of items distributed,
+      and a product image for quick recognition.
+    </p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <article class="card inventory-filter-card">
+      <div class="section-heading small-gap">
+        <h2>Consumption period</h2>
+      </div>
+      <form class="inventory-filter-form" method="GET" action="/manager/inventory-insights">
+        <label>Start date
+          <input type="date" name="start_date" value="<%= startDate %>" />
+        </label>
+        <label>End date
+          <input type="date" name="end_date" value="<%= endDate %>" />
+        </label>
+        <button class="button" type="submit">Apply period</button>
+      </form>
+      <p class="muted">Current view: <%= formatDisplayDate(startDate) %> to <%= formatDisplayDate(endDate) %></p>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container stats-grid manager-stats-grid">
+    <article class="card stat-card"><span>SKUs tracked</span><strong><%= summary.skuCount %></strong></article>
+    <article class="card stat-card"><span>Current stock</span><strong><%= summary.totalCurrentStock %></strong></article>
+    <article class="card stat-card"><span>Units consumed in period</span><strong><%= summary.totalPeriodDistributed %></strong></article>
+    <article class="card stat-card"><span>Period consumption cost</span><strong><%= formatCurrency(summary.totalPeriodCost) %></strong></article>
+    <article class="card stat-card"><span>Estimated inventory value</span><strong><%= formatCurrency(summary.totalInventoryValue) %></strong></article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container inventory-insights-grid">
+    <% if (!rows.length) { %>
+      <article class="card empty-card">No product rows exist yet. Add products and inventory rows to populate this view.</article>
+    <% } %>
+    <% rows.forEach((item) => { %>
+      <article class="card inventory-card-detail">
+        <div class="inventory-card-media">
+
+        </div>
+        <div class="inventory-card-content">
+          <div class="section-heading small-gap inventory-card-heading">
+            <div>
+              <span class="tag"><%= item.product_type || 'Product' %></span>
+              <h3><%= item.product_name || 'Unnamed product' %></h3>
+            </div>
+            <a class="text-link" href="/table/product/<%= item.product_id %>/edit">Edit</a>
+          </div>
+          <p>Supplier: <%= item.supplier_name %> · Language: <%= item.product_language || 'Not set' %></p>
+          <div class="inventory-metric-grid">
+            <div><span>Current stock</span><strong><%= item.current_stock %></strong></div>
+            <div><span>Distributed in period</span><strong><%= item.period_distributed %></strong></div>
+            <div><span>Lifetime distributed</span><strong><%= item.lifetime_distributed %></strong></div>
+            <div><span>Unit cost</span><strong><%= formatCurrency(item.unit_cost) %></strong></div>
+            <div><span>Period cost</span><strong><%= formatCurrency(item.period_distribution_cost) %></strong></div>
+            <div><span>Inventory value</span><strong><%= formatCurrency(item.estimatedInventoryValue) %></strong></div>
+          </div>
+          <p class="muted">Last distributed: <%= item.last_distributed_date ? formatDisplayDate(item.last_distributed_date) : 'No distribution record yet' %></p>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

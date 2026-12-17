@@ -1,0 +1,16 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container narrow-stack">
+    <h1>Community activities</h1>
+    <p>Browse activity dates and locations.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <%- include('partials/event-cards', { events }) %>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

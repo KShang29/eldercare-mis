@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %> | ElderCare MIS</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="admin-body">
+  <div class="layout">
+    <aside class="sidebar">
+      <div>
+        <a class="brand" href="/admin/dashboard">
+          <div class="brand-badge">EC</div>
+          <div>
+            <h1>Elder Care</h1>
+            <p>Employee Workspace</p>
+          </div>
+        </a>
+
+        <div class="sidebar-user-card">
+          <span class="eyebrow">Logged in as</span>
+          <strong><%= currentUser?.name || 'Employee' %></strong>
+          <p><%= currentUser?.email || '' %></p>
+        </div>
+
+        <nav class="nav">
+          <a class="<%= currentPath === '/admin/dashboard' ? 'active' : '' %>" href="/admin/dashboard">Dashboard</a>
+          <% navigation.forEach((item) => { %>
+            <% if (item === 'event_employee') { %>
+              <a class="<%= currentPath.startsWith('/event-employee') ? 'active' : '' %>" href="/event-employee">Event Employee</a>
+            <% } else { %>
+              <a class="<%= currentPath.startsWith('/table/' + item) ? 'active' : '' %>" href="/table/<%= item %>"><%= tableConfigs[item].label %></a>
+            <% } %>
+          <% }) %>
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="button secondary wide" href="/">Back to Public Site</a>
+        <form method="POST" action="/logout">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button class="button danger wide" type="submit">Log Out</button>
+        </form>
+      </div>
+    </aside>
+    <main class="content">

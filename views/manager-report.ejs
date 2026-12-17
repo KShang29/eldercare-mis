@@ -1,0 +1,137 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container section-heading report-heading">
+    <div class="narrow-stack">
+      <span class="eyebrow subtle">Financial report</span>
+      <h1>Foundation financial summary</h1>
+      <p>Generated on <%= formatDisplayDate(generatedAt) %>. This report is built directly from donation, receivable, payable, event, and schedule data.</p>
+    </div>
+    <div class="button-row compact-row">
+      <a class="button ghost-button" href="/manager/reports/financial/export">Export CSV</a>
+      <button class="button" type="button" onclick="window.print()">Print report</button>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container achievement-grid report-metric-grid">
+    <article class="card achievement-card metric-panel">
+      <span class="metric-number"><%= formatCurrency(summary.totalDonations) %></span>
+      <h3 class="metric-label">Total donations</h3>
+      <p class="metric-note">Directly aggregated from the donation table.</p>
+    </article>
+    <article class="card achievement-card metric-panel">
+      <span class="metric-number"><%= formatCurrency(summary.totalReceivables) %></span>
+      <h3 class="metric-label">Total receivables</h3>
+      <p class="metric-note">Expected incoming funds tracked by receivable records.</p>
+    </article>
+    <article class="card achievement-card metric-panel">
+      <span class="metric-number"><%= formatCurrency(summary.totalPayables) %></span>
+      <h3 class="metric-label">Total payables</h3>
+      <p class="metric-note">Outgoing obligations from employee, event, and product costs.</p>
+    </article>
+    <article class="card achievement-card metric-panel">
+      <span class="metric-number"><%= formatCurrency(summary.netPosition) %></span>
+      <h3 class="metric-label">Net position</h3>
+      <p class="metric-note">Receivables minus payables.</p>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card report-detail-card">
+      <div class="section-heading small-gap">
+        <h2>Operating indicators</h2>
+      </div>
+      <div class="report-kpi-list">
+        <div><strong><%= formatCurrency(summary.scheduleLaborCost) %></strong><span>Estimated labor cost from schedules</span></div>
+        <div><strong><%= formatCurrency(summary.eventSpend) %></strong><span>Total event spending</span></div>
+        <div><strong><%= formatCurrency(summary.cashCoverage) %></strong><span>Donation coverage after payables</span></div>
+      </div>
+    </article>
+
+    <article class="card report-detail-card">
+      <div class="section-heading small-gap">
+        <h2>Payable breakdown</h2>
+      </div>
+      <% if (!payableBreakdown.length) { %>
+        <p class="muted">No payable rows yet.</p>
+      <% } %>
+      <% payableBreakdown.forEach((item) => { %>
+        <div class="list-row compact-list-row">
+          <div>
+            <strong><%= item.category %></strong>
+            <p><%= item.record_count %> records</p>
+          </div>
+          <span class="muted"><%= formatCurrency(item.total_amount) %></span>
+        </div>
+      <% }) %>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card report-detail-card">
+      <div class="section-heading small-gap">
+        <h2>Monthly donation trend</h2>
+      </div>
+      <% if (!monthlyDonations.length) { %>
+        <p class="muted">No monthly donation data yet.</p>
+      <% } %>
+      <% monthlyDonations.forEach((item) => { %>
+        <div class="list-row compact-list-row">
+          <div>
+            <strong><%= item.month_label %></strong>
+            <p><%= item.donation_count %> donation records</p>
+          </div>
+          <span class="muted"><%= formatCurrency(item.total_amount) %></span>
+        </div>
+      <% }) %>
+    </article>
+
+    <article class="card report-detail-card">
+      <div class="section-heading small-gap">
+        <h2>Top donors by total giving</h2>
+      </div>
+      <% if (!topDonors.length) { %>
+        <p class="muted">No donor donation history yet.</p>
+      <% } %>
+      <% topDonors.forEach((item) => { %>
+        <div class="list-row compact-list-row">
+          <div>
+            <strong><%= item.donor_name || 'Donor' %></strong>
+            <p><%= item.donation_count %> donation records</p>
+          </div>
+          <span class="muted"><%= formatCurrency(item.total_amount) %></span>
+        </div>
+      <% }) %>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <article class="card report-detail-card">
+      <div class="section-heading small-gap">
+        <h2>Recent payables</h2>
+      </div>
+      <% if (!recentPayables.length) { %>
+        <p class="muted">No payable rows yet.</p>
+      <% } %>
+      <% recentPayables.forEach((item) => { %>
+        <div class="list-row compact-list-row">
+          <div>
+            <strong><%= item.reference_label %></strong>
+            <p><%= formatDisplayDate(item.payable_date) %></p>
+          </div>
+          <span class="muted"><%= formatCurrency(item.payable_amount) %></span>
+        </div>
+      <% }) %>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

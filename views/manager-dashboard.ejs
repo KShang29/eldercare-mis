@@ -1,0 +1,219 @@
+<%- include('partials/site-header') %>
+
+<section class="promo-banner-wrap dashboard-banner-wrap">
+  <div class="promo-banner wide-banner short-banner">
+
+    <div class="promo-banner-overlay compact-overlay">
+      <span class="promo-badge">Manager workspace</span>
+      <h2>Manage people, event participation, staff assignments, finance, gifts, and analytics from one connected workspace.</h2>
+    </div>
+  </div>
+</section>
+
+<section class="page-header-section">
+  <div class="container narrow-stack">
+    <span class="eyebrow subtle">Manager workspace</span>
+    <h1>Foundation operations dashboard</h1>
+    <p>
+      This manager dashboard follows the new ERD: <strong>personnel</strong> is the shared people table,
+      <strong>donor</strong> and <strong>employee</strong> extend those records, and event participation is now tracked through
+      <strong>event_donor</strong> and <strong>event_employee</strong>. Use the cards below to manage the most important workflows.
+    </p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container stats-grid manager-stats-grid compact-metrics-grid">
+    <article class="card stat-card compact-stat-card"><span>Personnel</span><strong><%= stats.personnel %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Donors</span><strong><%= stats.donors %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Employees</span><strong><%= stats.employees %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Suppliers</span><strong><%= stats.suppliers || 0 %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Donor + employee</span><strong><%= stats.donorEmployees || 0 %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Donor + supplier</span><strong><%= stats.donorSuppliers || 0 %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Employee + supplier</span><strong><%= stats.employeeSuppliers || 0 %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Triple roles</span><strong><%= stats.tripleRoles || 0 %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Events</span><strong><%= stats.events %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Event donor links</span><strong><%= stats.eventDonorLinks || 0 %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Event staff links</span><strong><%= stats.eventEmployeeLinks || 0 %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Products</span><strong><%= stats.products %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Pending gifts</span><strong><%= stats.pendingDistributions || 0 %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Receivables</span><strong><%= formatCurrency(stats.receivablesTotal) %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Payables</span><strong><%= formatCurrency(stats.payablesTotal) %></strong></article>
+    <article class="card stat-card compact-stat-card"><span>Donations</span><strong><%= formatCurrency(stats.donationsTotal) %></strong></article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container manager-module-grid">
+    <article class="card feature-panel">
+      <span class="eyebrow subtle">People structure</span>
+      <h2>Personnel, donors, employees, and suppliers</h2>
+      <p>Use <strong>personnel</strong> as the master people table. Then maintain donor-only fields in <strong>donor</strong>, employee-only fields in <strong>employee</strong>, and supplier-only fields in <strong>supplier</strong>.</p>
+      <div class="button-row compact-row wrap-row">
+        <a class="button" href="/table/personnel">Open personnel</a>
+        <a class="button ghost-button" href="/table/donor">Open donors</a>
+        <a class="button ghost-button" href="/table/employee">Open employees</a>
+        <a class="button ghost-button" href="/table/supplier">Open suppliers</a>
+      </div>
+    </article>
+
+    <article class="card feature-panel">
+      <span class="eyebrow subtle">Event participation</span>
+      <h2>Events, donor outreach, and staff assignment</h2>
+      <p>Create event basics first, then link donors through <strong>event donor participation</strong> and staff through <strong>event staff assignment</strong>.</p>
+      <div class="button-row compact-row wrap-row">
+        <a class="button" href="/table/event">Open events</a>
+        <a class="button ghost-button" href="/event-donor">Event ↔ donor</a>
+        <a class="button ghost-button" href="/event-employee">Event ↔ employee</a>
+      </div>
+    </article>
+
+    <article class="card feature-panel">
+      <span class="eyebrow subtle">Finance and delivery</span>
+      <h2>Donations, receivables, payables, and gifts</h2>
+      <p>Track donation money in, receivables automatically tied to donations, staff/event/product-related payables, and gift delivery outcomes.</p>
+      <div class="button-row compact-row wrap-row">
+        <a class="button" href="/table/donation">Donations</a>
+        <a class="button ghost-button" href="/table/receivable">Receivables</a>
+        <a class="button ghost-button" href="/table/payable">Payables</a>
+        <a class="button ghost-button" href="/table/gift_distribution">Gift distribution</a>
+      </div>
+    </article>
+
+    <article class="card feature-panel">
+      <span class="eyebrow subtle">Operations and stock</span>
+      <h2>Products, suppliers, inventory, and schedules</h2>
+      <p>Manage support products, supplier relationships, inventory levels, and employee schedules in one place.</p>
+      <div class="button-row compact-row wrap-row">
+        <a class="button" href="/table/product">Products</a>
+        <a class="button ghost-button" href="/table/inventory">Inventory</a>
+        <a class="button ghost-button" href="/table/supplier">Suppliers</a>
+        <a class="button ghost-button" href="/table/schedule">Schedules</a>
+      </div>
+    </article>
+
+    <article class="card feature-panel accent-panel">
+      <span class="eyebrow subtle">Analytics</span>
+      <h2>Use table relationships directly</h2>
+      <p>Build analysis by selecting tables and attributes from the new schema. You can now analyze role-overlap questions such as donor + supplier, employee + supplier, or people with all three identities.</p>
+      <div class="button-row compact-row wrap-row">
+        <a class="button" href="/manager/analytics">Open analytics</a>
+        <a class="button ghost-button" href="/manager/reports/financial">Financial report</a>
+      </div>
+    </article>
+
+    <article class="card feature-panel">
+      <span class="eyebrow subtle">Search</span>
+      <h2>Employee search</h2>
+      <p>Search by employee ID, first name, last name, or full name.</p>
+      <form class="inline-search-form" method="GET" action="/manager/dashboard">
+        <input type="text" name="employee_search" value="<%= employeeSearchTerm || '' %>" placeholder="Search employee ID or name" />
+        <button class="button" type="submit">Search</button>
+      </form>
+      <% if (employeeSearchTerm) { %>
+        <div class="search-result-panel compact-search-panel">
+          <% if (!employeeSearchResults.length) { %>
+            <p class="muted">No employees matched “<%= employeeSearchTerm %>”.</p>
+          <% } else { %>
+            <% employeeSearchResults.forEach((item) => { %>
+              <div class="list-row compact-list-row">
+                <div>
+                  <strong><%= item.employee_first_name %> <%= item.employee_last_name %></strong>
+                  <p>ID <%= item.employee_id %> · <%= item.paid_or_volunteer %> · <%= item.employee_email || 'No email' %></p>
+                </div>
+                <a class="text-link" href="/table/employee/<%= item.employee_id %>/edit">Edit</a>
+              </div>
+            <% }) %>
+          <% } %>
+        </div>
+      <% } %>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card">
+      <div class="section-heading small-gap">
+        <h2>Recent donations</h2>
+        <a class="text-link" href="/table/donation">Open table</a>
+      </div>
+      <% if (!recentDonations.length) { %>
+        <p class="muted">No donation rows yet.</p>
+      <% } %>
+      <% recentDonations.forEach((item) => { %>
+        <div class="list-row">
+          <div>
+            <strong><%= item.donor_name || 'Unknown donor' %></strong>
+            <p><%= formatCurrency(item.donation_amount) %></p>
+          </div>
+          <span class="muted"><%= formatDisplayDate(item.donation_date) %></span>
+        </div>
+      <% }) %>
+    </article>
+
+    <article class="card">
+      <div class="section-heading small-gap">
+        <h2>Latest schedules</h2>
+        <a class="text-link" href="/table/schedule">Open table</a>
+      </div>
+      <% if (!schedules.length) { %>
+        <p class="muted">No schedule rows yet.</p>
+      <% } %>
+      <% schedules.forEach((item) => { %>
+        <div class="list-row">
+          <div>
+            <strong><%= item.employee_name || 'Employee' %></strong>
+            <p><%= item.hours_worked || 0 %> hours · rate <%= formatCurrency(item.daily_hourly_rate) %></p>
+          </div>
+          <span class="muted"><%= formatDisplayDate(item.work_date) %></span>
+        </div>
+      <% }) %>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card">
+      <div class="section-heading small-gap">
+        <h2>Low inventory</h2>
+        <a class="text-link" href="/manager/inventory-insights">Open insights</a>
+      </div>
+      <% if (!lowInventory.length) { %>
+        <p class="muted">No inventory rows yet.</p>
+      <% } %>
+      <% lowInventory.forEach((item) => { %>
+        <div class="list-row">
+          <div>
+            <strong><%= item.product_name || 'Product' %></strong>
+            <p><%= item.product_type || 'Type not set' %></p>
+          </div>
+          <span class="muted">Stock <%= item.current_stock %></span>
+        </div>
+      <% }) %>
+    </article>
+
+    <article class="card">
+      <div class="section-heading small-gap">
+        <h2>Latest events</h2>
+        <a class="text-link" href="/table/event">Open table</a>
+      </div>
+      <% if (!latestEvents.length) { %>
+        <p class="muted">No event rows yet.</p>
+      <% } %>
+      <% latestEvents.forEach((item) => { %>
+        <div class="list-row">
+          <div>
+            <strong><%= item.event_city || 'Event' %>, <%= item.event_country || 'Location pending' %></strong>
+            <p><%= item.assigned_staff || 0 %> staff · <%= item.donor_count || 0 %> donors</p>
+            <% if (item.donor_names) { %><p class="muted">Donors: <%= item.donor_names %></p><% } %>
+          </div>
+          <span class="muted"><%= formatDisplayDate(item.event_date) %></span>
+        </div>
+      <% }) %>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>

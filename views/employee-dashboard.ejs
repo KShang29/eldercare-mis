@@ -1,0 +1,105 @@
+<%- include('partials/site-header') %>
+
+<section class="page-header-section">
+  <div class="container narrow-stack">
+    <span class="eyebrow subtle">Employee portal</span>
+    <h1>Your work summary</h1>
+    <p>This portal is read-only. Employees can review their own work hours, wage records, event participation, and employee-linked payable items.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card profile-card">
+      <h2><%= employee.employee_first_name %> <%= employee.employee_last_name %></h2>
+      <p><strong>Employee ID:</strong> <%= employee.employee_id %></p>
+      <p><strong>Title:</strong> <%= employee.employee_title || 'Not set' %></p>
+      <p><strong>Type:</strong> <%= employee.paid_or_volunteer || 'Not set' %></p>
+      <p><strong>Email:</strong> <%= employee.employee_email || 'Not set' %></p>
+      <p><strong>Phone:</strong> <%= employee.employee_phone_number || 'Not set' %></p>
+      <p><strong>Nationality:</strong> <%= employee.employee_nationality || 'Not set' %></p>
+      <p><strong>Marital status:</strong> <%= employee.employee_married_or_not || 'Not set' %></p>
+    </article>
+
+    <article class="card">
+      <div class="stats-grid compact-metrics-grid two-col-grid">
+        <article class="card stat-card compact-stat-card"><span>Total hours</span><strong><%= stats.totalHours.toFixed ? stats.totalHours.toFixed(2) : stats.totalHours %></strong></article>
+        <article class="card stat-card compact-stat-card"><span>Schedule wages</span><strong><%= formatCurrency(stats.totalScheduleWages) %></strong></article>
+        <article class="card stat-card compact-stat-card"><span>Employee payables</span><strong><%= formatCurrency(stats.totalPayables) %></strong></article>
+        <article class="card stat-card compact-stat-card"><span>Events joined</span><strong><%= stats.eventCount %></strong></article>
+        <article class="card stat-card compact-stat-card"><span>Event bonus payables</span><strong><%= formatCurrency(stats.totalEventPayables) %></strong></article>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container split-grid">
+    <article class="card">
+      <div class="section-heading small-gap"><h2>Recent schedules</h2></div>
+      <% if (!schedules.length) { %><p class="muted">No schedule rows yet.</p><% } %>
+      <% schedules.forEach((item) => { %>
+        <div class="list-row">
+          <div>
+            <strong><%= formatDisplayDate(item.work_date) %></strong>
+            <p><%= item.hours_worked %> hours · rate <%= formatCurrency(item.daily_hourly_rate) %></p>
+          </div>
+          <span class="muted"><%= formatCurrency(item.wage_amount) %></span>
+        </div>
+      <% }) %>
+    </article>
+
+    <article class="card">
+      <div class="section-heading small-gap"><h2>Assigned events</h2></div>
+      <% if (!events.length) { %><p class="muted">No event assignments yet.</p><% } %>
+      <% events.forEach((item) => { %>
+        <div class="list-row">
+          <div>
+            <strong><%= item.event_city || 'Event' %>, <%= item.event_country || 'Location pending' %></strong>
+            <p>Bonus per person <%= formatCurrency(item.event_bonus_per_person || 0) %></p>
+          </div>
+          <span class="muted"><%= formatDisplayDate(item.event_date) %></span>
+        </div>
+      <% }) %>
+    </article>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <article class="card record-section-card">
+      <div class="section-heading small-gap"><h2>Your payables / payslip records</h2></div>
+      <% if (!payables.length) { %>
+        <div class="empty-state-panel compact-empty-panel">
+          <p class="muted">No employee-linked payable rows yet.</p>
+        </div>
+      <% } else { %>
+        <div class="payslip-list">
+        <% payables.forEach((item) => { %>
+          <div class="payslip-row">
+            <div class="payslip-main">
+              <div class="payslip-amount"><%= formatCurrency(item.payable_amount) %></div>
+              <div class="payslip-meta">
+                <strong><%= item.payable_note %></strong>
+                <% if (item.event_id) { %>
+                  <p>Event #<%= item.event_id %> · <%= item.event_city || 'Event' %><%= item.event_country ? ', ' + item.event_country : '' %></p>
+                <% } else { %>
+                  <p>General employee-linked payable</p>
+                <% } %>
+              </div>
+            </div>
+            <div class="payslip-side">
+              <span class="payslip-date"><%= formatDisplayDate(item.payable_date) %></span>
+              <% if (item.event_id && item.event_date) { %>
+                <span class="payslip-tag">Event date: <%= formatDisplayDate(item.event_date) %></span>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+        </div>
+      <% } %>
+    </article>
+  </div>
+</section>
+
+<%- include('partials/site-footer') %>
