@@ -8,7 +8,8 @@
     "dev": "node --watch server.js",
     "db:setup": "node scripts/setup-database.js",
     "account:set": "node scripts/set-portal-password.js",
-    "check": "node --check server.js && node --check auth.js && node --check deepseek.js && node --check scripts/setup-database.js && node --check scripts/set-portal-password.js"
+    "check": "node --check server.js && node --check auth.js && node --check ai-assistant.js && node --check scripts/setup-database.js && node --check scripts/set-portal-password.js",
+    "test": "node --test"
   },
   "dependencies": {
     "chart.js": "^4.6.3",

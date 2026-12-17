@@ -5,7 +5,7 @@ const express = require('express');
 const session = require('express-session');
 const methodOverride = require('method-override');
 const { verifyPassword, isValidNewPassword, equalStrings, regenerateSession } = require('./auth');
-const { askDeepSeek, deepSeekEnabled } = require('./deepseek');
+const { askAiProvider, listAiProviders } = require('./ai-assistant');
 const pool = require('./db');
 const { tables, navigation, navigationMeta, analyticsTables, joinRelationships } = require('./config/tables');
 
@@ -3544,9 +3544,13 @@ app.get('/manager/analytics', requireManager, async (req, res) => {
       relationshipHints: []
     };
     const assistantFlash = req.session.analyticsAssistantFlash || null;
-    const deepSeekResult = req.session.deepSeekResult || null;
+    const aiResult = req.session.aiResult || null;
+    const aiProviders = listAiProviders();
+    const preferredProvider = req.session.aiProvider || process.env.AI_DEFAULT_PROVIDER || 'deepseek';
+    const selectedAiProvider = aiProviders.find(({ id, available }) => available && id === preferredProvider) ||
+      aiProviders.find(({ available }) => available);
     delete req.session.analyticsAssistantFlash;
-    delete req.session.deepSeekResult;
+    delete req.session.aiResult;
     res.render('manager-analytics', {
       title: 'Analytics Explorer',
       analytics,
@@ -3562,28 +3566,38 @@ app.get('/manager/analytics', requireManager, async (req, res) => {
       joinRelationships,
       formatCurrency,
       analyticsAssistant: assistantFlash || { prompt: '', note: req.query.assistant_note || '' },
-      deepSeekEnabled: deepSeekEnabled(),
-      deepSeekResult
+      aiProviders,
+      selectedAiProvider,
+      aiResult
     });
   } catch (error) {
     res.status(500).render('error', { title: 'Error', error: 'Unable to load this page. Check the app and database logs.', publicPage: false });
   }
 });
 
-const deepSeekLimiter = rateLimit({ windowMs: 60_000, limit: 6 });
+const aiLimiter = rateLimit({ windowMs: 60_000, limit: 6 });
 
-app.post('/manager/analytics/deepseek', requireManager, deepSeekLimiter, async (req, res) => {
+app.post(['/manager/analytics/ai', '/manager/analytics/deepseek'], requireManager, aiLimiter, async (req, res) => {
   const question = typeof req.body.question === 'string' ? req.body.question.trim() : '';
-  if (!deepSeekEnabled() || !question || question.length > 500) {
-    req.session.deepSeekResult = { message: 'Configure DeepSeek and enter a question of 1–500 characters.' };
+  const providerId = req.path === '/manager/analytics/deepseek' ? 'deepseek' : req.body.provider;
+  const provider = listAiProviders().find(({ id, available }) => available && id === providerId);
+  if (!provider) {
+    req.session.aiResult = { message: 'Choose an AI provider that has been configured in .env.' };
+  } else if (!question || question.length > 500) {
+    req.session.aiResult = { message: 'Enter a question of 1–500 characters.' };
   } else {
+    req.session.aiProvider = provider.id;
     try {
-      req.session.deepSeekResult = { question, ...await askDeepSeek(question, pool, APP_CURRENCY) };
+      req.session.aiResult = { provider, question, ...await askAiProvider(provider.id, question, pool, APP_CURRENCY) };
     } catch {
-      req.session.deepSeekResult = { question, message: 'DeepSeek could not complete the request. Check the API configuration or try again.' };
+      req.session.aiResult = {
+        provider,
+        question,
+        message: provider.label + ' could not complete the request. Check the API configuration or try again.'
+      };
     }
   }
-  res.redirect(303, '/manager/analytics#deepseek');
+  res.redirect(303, '/manager/analytics#ai-assistant');
 });
 
 app.post('/manager/analytics/assistant', requireManager, (req, res) => {

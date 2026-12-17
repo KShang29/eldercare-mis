@@ -1,3 +1,50 @@
+const providerDefinitions = [
+  {
+    id: 'deepseek',
+    label: 'DeepSeek',
+    keyVariable: 'DEEPSEEK_API_KEY',
+    modelVariable: 'DEEPSEEK_MODEL',
+    defaultModel: 'deepseek-flash',
+    baseUrlVariable: 'DEEPSEEK_BASE_URL',
+    defaultBaseUrl: 'https://api.deepseek.com',
+    tokenField: 'max_tokens',
+    planFormat: { type: 'json_object' },
+    requestOptions: { thinking: { type: 'disabled' } }
+  },
+  {
+    id: 'openai',
+    label: 'OpenAI',
+    keyVariable: 'OPENAI_API_KEY',
+    modelVariable: 'OPENAI_MODEL',
+    defaultModel: 'gpt-5.4-mini',
+    defaultBaseUrl: 'https://api.openai.com/v1',
+    tokenField: 'max_completion_tokens',
+    planFormat: { type: 'json_object' }
+  },
+  {
+    id: 'gemini',
+    label: 'Google Gemini',
+    keyVariable: 'GEMINI_API_KEY',
+    modelVariable: 'GEMINI_MODEL',
+    defaultModel: 'gemini-4-hydrogen',
+    defaultBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    tokenField: 'max_tokens',
+    requestOptions: { reasoning_effort: 'low' },
+    tokenBudget: 2048
+  },
+  {
+    id: 'compatible',
+    label: 'Custom (OpenAI-compatible)',
+    keyVariable: 'AI_COMPATIBLE_API_KEY',
+    modelVariable: 'AI_COMPATIBLE_MODEL',
+    baseUrlVariable: 'AI_COMPATIBLE_BASE_URL',
+    tokenField: 'max_tokens',
+    tokenBudget: 2048,
+    optionalKey: true,
+    allowLocalHttp: true
+  }
+];
+
 const reports = {
   donations: {
     title: 'Monthly donations',
@@ -53,42 +100,72 @@ const reports = {
   }
 };
 
-function deepSeekEnabled() {
-  return Boolean(process.env.DEEPSEEK_API_KEY?.trim());
+function configuredEndpoint(value, allowLocalHttp) {
+  if (!value) return null;
+  let endpoint;
+  try {
+    endpoint = new URL(value);
+  } catch {
+    return null;
+  }
+  const loopback = ['127.0.0.1', '[::1]', 'localhost'].includes(endpoint.hostname);
+  const allowedProtocol = endpoint.protocol === 'https:' ||
+    (allowLocalHttp && endpoint.protocol === 'http:' && loopback);
+  if (!allowedProtocol || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return null;
+  const apiPath = endpoint.pathname.replace(/\/+$/, '');
+  endpoint.pathname = apiPath.endsWith('/chat/completions') ? apiPath : apiPath + '/chat/completions';
+  return endpoint;
 }
 
-async function chat(messages, jsonMode = false) {
-  const model = process.env.DEEPSEEK_MODEL || 'deepseek-flash';
-  const baseUrl = (process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, '');
-  const endpoint = new URL(baseUrl + '/chat/completions');
-  if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
-    throw new Error('DEEPSEEK_BASE_URL must be a plain HTTPS API URL.');
-  }
-  const response = await fetch(endpoint, {
+function readProvider(definition) {
+  const apiKey = process.env[definition.keyVariable]?.trim();
+  const model = process.env[definition.modelVariable]?.trim() || definition.defaultModel;
+  const baseUrl = (definition.baseUrlVariable && process.env[definition.baseUrlVariable]?.trim()) ||
+    definition.defaultBaseUrl;
+  const endpoint = configuredEndpoint(baseUrl, definition.allowLocalHttp);
+  const available = Boolean(endpoint && model && (apiKey || definition.optionalKey));
+  return { ...definition, endpoint, apiKey, model, available };
+}
+
+function listAiProviders() {
+  return providerDefinitions.map((definition) => {
+    const { id, label, model, available } = readProvider(definition);
+    return { id, label, model, available };
+  });
+}
+
+async function chat(provider, messages, planning) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (provider.apiKey) headers.Authorization = 'Bearer ' + provider.apiKey;
+  const body = {
+    ...provider.requestOptions,
+    model: provider.model,
+    messages,
+    [provider.tokenField]: provider.tokenBudget || (planning ? 256 : 600)
+  };
+  if (planning && provider.planFormat) body.response_format = provider.planFormat;
+
+  const response = await fetch(provider.endpoint, {
     method: 'POST',
     redirect: 'error',
-    headers: {
-      Authorization: 'Bearer ' + process.env.DEEPSEEK_API_KEY.trim(),
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      model,
-      messages,
-      max_tokens: jsonMode ? 256 : 600,
-      ...(jsonMode ? { response_format: { type: 'json_object' } } : {})
-    }),
-    signal: AbortSignal.timeout(15_000)
+    headers,
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(provider.allowLocalHttp ? 60_000 : 25_000)
   });
-  if (!response.ok) throw new Error('DeepSeek returned HTTP ' + response.status + '.');
+  if (!response.ok) throw new Error('The AI provider returned HTTP ' + response.status + '.');
   const result = await response.json();
   const content = result.choices?.[0]?.message?.content;
-  if (typeof content !== 'string' || !content.trim()) throw new Error('DeepSeek returned an empty answer.');
+  if (typeof content !== 'string' || !content.trim()) throw new Error('The AI provider returned an empty answer.');
   return content.trim();
 }
 
-async function askDeepSeek(question, db, currency) {
+async function askAiProvider(providerId, question, db, currency) {
+  const definition = providerDefinitions.find(({ id }) => id === providerId);
+  const provider = definition && readProvider(definition);
+  if (!provider?.available) throw new Error('This AI provider is unavailable.');
+
   const catalog = Object.entries(reports).map(([key, report]) => key + ': ' + report.useFor);
-  const rawPlan = await chat([
+  const rawPlan = await chat(provider, [
     {
       role: 'system',
       content: 'Choose one report from this catalog. Return a JSON object such as {"report":"donations"}. ' +
@@ -97,19 +174,19 @@ async function askDeepSeek(question, db, currency) {
     },
     { role: 'user', content: question }
   ], true);
-  const plan = JSON.parse(rawPlan);
+  const plan = JSON.parse(rawPlan.replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1'));
   if (plan?.report === 'unsupported') {
     return { message: 'This question falls outside the supported aggregate reports. Try one of the examples below.' };
   }
   if (typeof plan?.report !== 'string' || !Object.hasOwn(reports, plan.report)) {
-    throw new Error('DeepSeek selected an unknown report.');
+    throw new Error('The AI provider selected an unknown report.');
   }
   const report = reports[plan.report];
   const [rows] = await db.query(report.sql);
   const data = rows.map((row) => report.columns.map((key) => row[key]));
   const result = { title: report.title, sql: report.sql, columns: report.columns, data };
   try {
-    const answer = await chat([
+    const answer = await chat(provider, [
       {
         role: 'system',
         content: 'Answer in the language of the question. Use only the provided aggregate rows. ' +
@@ -119,8 +196,8 @@ async function askDeepSeek(question, db, currency) {
     ]);
     return { ...result, answer };
   } catch {
-    return { ...result, message: 'The report ran successfully. DeepSeek could not generate an explanation.' };
+    return { ...result, message: 'The report ran successfully. ' + provider.label + ' could not generate an explanation.' };
   }
 }
 
-module.exports = { askDeepSeek, deepSeekEnabled };
+module.exports = { askAiProvider, listAiProviders };

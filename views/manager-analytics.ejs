@@ -54,33 +54,39 @@
 
 
 
-<section class="section-block" id="deepseek">
+<section class="section-block" id="ai-assistant">
   <div class="container">
     <article class="card analytics-chat-card">
-      <h2>DeepSeek database assistant</h2>
-      <p>Ask about donations, finances, events, inventory, or portal participation. DeepSeek receives your question and the selected report’s aggregate results. Omit names, contact details and other personal information from your question.</p>
-      <% if (deepSeekEnabled) { %>
-        <form method="POST" action="/manager/analytics/deepseek" class="stack-form">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
-          <label>Question
-            <textarea name="question" maxlength="500" rows="3" required><%= deepSeekResult?.question || '' %></textarea>
-          </label>
-          <button class="button" type="submit">Ask DeepSeek</button>
-        </form>
-      <% } else { %>
-        <p>Set <code>DEEPSEEK_API_KEY</code> in <code>.env</code> and restart the app to enable this assistant.</p>
-      <% } %>
-      <% if (deepSeekResult?.message) { %><p role="status"><%= deepSeekResult.message %></p><% } %>
+      <h2>AI database assistant</h2>
+      <p>Ask about donations, finances, events, inventory, or portal participation. The provider you select receives your question and the selected report’s aggregate results. Leave personal information out of your question.</p>
+      <form method="POST" action="/manager/analytics/ai" class="stack-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label for="ai-provider">AI provider</label>
+        <select id="ai-provider" name="provider" required>
+          <% if (!selectedAiProvider) { %><option value="" selected>Configure a provider to get started</option><% } %>
+          <% aiProviders.forEach((provider) => { %>
+            <option value="<%= provider.id %>" <%= provider.id === selectedAiProvider?.id ? 'selected' : '' %> <%= provider.available ? '' : 'disabled' %>><%= provider.label %><%= provider.available ? ' · ' + provider.model : ' (setup required)' %></option>
+          <% }) %>
+        </select>
+        <% if (!selectedAiProvider || aiProviders.some(({ available }) => !available)) { %>
+          <p class="field-help">Enable providers in <code>.env</code> and restart the app. Copy the settings for each provider from <code>.env.example</code>.</p>
+        <% } %>
+        <label for="ai-question">Question</label>
+        <textarea id="ai-question" name="question" maxlength="500" rows="3" required <%= selectedAiProvider ? '' : 'disabled' %>><%= aiResult?.question || '' %></textarea>
+        <button class="button" type="submit" <%= selectedAiProvider ? '' : 'disabled' %>>Ask AI</button>
+      </form>
+      <% if (aiResult?.provider) { %><p class="muted"><%= aiResult.provider.label %> · <%= aiResult.provider.model %></p><% } %>
+      <% if (aiResult?.message) { %><p role="status"><%= aiResult.message %></p><% } %>
       <p class="muted">Example questions include “How have donations changed month to month?” and “How many gifts are waiting to ship?”</p>
-      <% if (deepSeekResult?.title) { %>
-        <h3><%= deepSeekResult.title %></h3>
-        <% if (deepSeekResult.answer) { %><p><%= deepSeekResult.answer %></p><% } %>
-        <% if (deepSeekResult.data.length) { %>
+      <% if (aiResult?.title) { %>
+        <h3><%= aiResult.title %></h3>
+        <% if (aiResult.answer) { %><p><%= aiResult.answer %></p><% } %>
+        <% if (aiResult.data.length) { %>
           <div class="table-wrap">
             <table>
-              <thead><tr><% deepSeekResult.columns.forEach((column) => { %><th scope="col"><%= column %></th><% }) %></tr></thead>
+              <thead><tr><% aiResult.columns.forEach((column) => { %><th scope="col"><%= column %></th><% }) %></tr></thead>
               <tbody>
-                <% deepSeekResult.data.forEach((row) => { %>
+                <% aiResult.data.forEach((row) => { %>
                   <tr><% row.forEach((value) => { %><td><%= value ?? '—' %></td><% }) %></tr>
                 <% }) %>
               </tbody>
@@ -91,7 +97,7 @@
         <% } %>
         <details>
           <summary>View SQL</summary>
-          <pre><code><%= deepSeekResult.sql %></code></pre>
+          <pre><code><%= aiResult.sql %></code></pre>
         </details>
       <% } %>
     </article>

@@ -29,7 +29,7 @@ erDiagram
 
 - **Identity.** One person can have several roles. The manager assigns roles before a portal password is set. Portal passwords use salted scrypt hashes. Sessions are regenerated at sign-in and when changing role.
 - **Record updates.** Donation changes synchronize receivables. Schedule changes update employee payables, and event assignment changes synchronize event bonus payables. Gift distribution changes are recorded in the same transaction as the inventory update.
-- **Analytics.** The local builder uses a field catalog. The DeepSeek integration in [deepseek.js](../deepseek.js) sends a manager’s question, then the selected report’s aggregate rows. Model responses select a report identifier, and the app uses SQL defined in code.
+- **Analytics.** The local builder uses a field catalog. The AI assistant in [ai-assistant.js](../ai-assistant.js) resolves the manager’s provider selection against server configuration. It sends the question and then aggregate report rows to that provider. The model selects a report identifier, and the app uses SQL defined in code. Provider endpoints and keys are configured on the server.
 
 ## Deployment scope
 
